@@ -26,10 +26,60 @@ The full list of recipes is on [Industrial Recipes](Industrial-Recipes). Units a
 ## Running a works
 
 1. **Choose the recipe.** `/survival works set <recipe>` while standing within six blocks. An empty works also adopts the first recipe that uses whatever you deliver first. A works cannot be retooled while a batch is in progress.
-2. **Deliver the materials.** Right-click the works holding a material to deliver that stack. Sneak and right-click to deliver every matching stack you carry. Only materials the selected recipe uses are accepted. A vehicle drawn up within six blocks can hand its whole load across with `/survival vehicle deliver`.
+2. **Deliver the materials.** Right-click the works holding a material to deliver that stack. Sneak and right-click to deliver every matching stack you carry. Only materials the selected recipe uses are accepted, and only two charges of each: the one being worked and the next. A vehicle drawn up within six blocks hands across as much as the works will take with `/survival vehicle deliver`. Everything beyond that belongs in a store near the works (see below).
 3. **Fuel it** if it burns fuel (foundry, chemical works, machine shop): right-click with coal, coke, charcoal, logs or sticks. A foundry hearth refuses raw wood. A works bunkers up to 320 sacks.
-4. **Put hands on the job.** Right-click with an empty hand, or `/survival works operate`. Each recipe has a skill and a minimum level, and a largest crew. Workers must stay within eight blocks, must not be doing other manual work, and contribute at their own work rate. An actor works one job at a time.
+4. **Put hands on the job.** Right-click with an empty hand, or `/survival works operate`. Each recipe has a skill and a minimum level, a largest crew, and for heavy work a least crew (see Gangs below). Workers must stay within eight blocks, must not be doing other manual work, and contribute at their own work rate. An actor works one job at a time.
 5. **Collect.** Right-click with an empty hand when goods are finished, or `/survival works collect`. A vehicle can take finished goods on with `/survival vehicle pickup`, up to its weight limit. Finished vehicles roll out onto clear ground beside the yard, and rolling stock onto track within eight blocks.
+
+## Works and their stores
+
+A furnace hearth, a mill floor or a bench holds the charge being worked and the next one, and nothing like a season's ore. The rest stands in stores nearby, and the works' yard hands carry it in and out.
+
+| What | Rule |
+| --- | --- |
+| The works' own stock | Two charges of each input of the selected recipe. Deliveries beyond that are refused, by hand or from a wagon |
+| The yard | Every storage building (see [Buildings and Physics](Buildings-and-Physics)) whose walls come within 24 blocks of the works, if it is sound and has containers |
+| Each charge | As a batch begins, what the charge lacks is brought from the yard's stores, nearest first |
+| Fuel | When the bunker burns below a quarter, stokers top it up from coal, coke, charcoal or wood in the yard's stores (a foundry hearth takes no raw wood) |
+| Finished goods | Carried into the yard's stores as there is room |
+| A full floor | Four batches of finished goods with nowhere to go stop the works, and `status` says so, until they are collected or a store has room |
+
+Every move between a works and its stores is entered in the society's records as used or produced. Where the stores are, how big they are and what is kept in them is the works' supply: a blast furnace's 3.6-tonne charges want an ore store and a coal store beside it, and a works with no store near it is fed and cleared by hand, a charge at a time.
+
+## Smoke
+
+A working chemical works, power station, foundry or machine shop smokes, and everyone who breathes the smoke takes some into their lungs (see [Survival and Physiology](Survival-and-Physiology)).
+
+| Works | Smoke breathed at eight blocks, no chimney |
+| --- | ---: |
+| Chemical works (acid gas, chlorine, sulphur) | 1.0 a second |
+| Power station | 0.6 |
+| Foundry | 0.3 |
+| Machine shop (the engine's boiler) | 0.2 |
+
+| What changes the dose | How |
+| --- | --- |
+| Distance | Falls with its square: in full at eight blocks, a quarter at sixteen, none beyond 48 |
+| Wind (regional climate) | Carried downwind: up to nearly twice as much on the downwind side, a fifth on the upwind side |
+| Chimney | Divided by one plus a quarter of its height: a four-high stack halves it, an eight-high stack thirds it |
+
+Smoke is breathed only while the works is actually working. Living eight blocks downwind of a chemical works ruins the lungs within weeks; twenty-four blocks off and behind a stack, the lungs keep up. Homes upwind and some way off are the remedy.
+
+## Powder
+
+Anything holding explosives can go up: a chest, a barrel, any container, and a works' stock and finished goods. The powder is counted as black powder: a measure of gunpowder 1 kg, a powder charge 0.5 kg, a paper cartridge about 10 g, an explosive shell 1 kg, a block of TNT 5 kg.
+
+| Near the powder | Chance it goes up, each five seconds |
+| --- | ---: |
+| Fire or lava within 2 blocks | 1 in 2 |
+| A lit campfire within 3 | 1 in 5 |
+| A working forge, kiln or other station within 4, or a running furnace works within 6 | 1 in 20 |
+| A torch beside it (1 block) | 1 in 20 |
+| A torch 2 blocks off | 1 in 100 |
+| Lightning within 4 blocks, or a blast that reaches it | Certain |
+| Lightning within 8 | 1 in 3 |
+
+The blast grows with the cube root of the powder (five kilograms is a block of TNT; the largest blasts are capped) and starts fires, so one store can set off the next. A storage building's survey gives the safe distance from homes for what it holds, by the quantity-distance rule of the explosives acts (16 m times the cube root of the TNT equivalent: about 27 m for 10 kg, 59 m for 100 kg), and names every home inside it. Nothing forbids keeping powder by the houses; the blast is what comes of it. A powder mill also blows up at once with a naked flame within four blocks.
 
 A batch begins only when its whole bill is in stock, and the bill is consumed at that moment. Nothing is made from a partial bill. Unused stock can be taken back by sneaking with an empty hand (`/survival works withdraw`). If the works block is broken, stock and finished goods spill onto the ground and the unfinished batch is lost.
 
@@ -62,6 +112,21 @@ Every recipe is rated in man-hours, at 1,000 work ticks to the hour. A worker at
 | A locomotive | 12,000 |
 | A computer | 4,000 |
 | A server | 30,000 |
+
+### Gangs
+
+Heavy work is done by several hands at once or not at all. Until the whole gang is at the job, no charge goes in and nobody's hours count, and `status` says `short-handed`.
+
+| Job | Least gang |
+| --- | ---: |
+| Crucible steel, puddling, glass, copper smelting, round shot, an arc-furnace melt, a wagon, most heavy plant | 2 |
+| Rolling plate, a 400 kg bronze pour, an arc furnace or electrolytic cell | 3 |
+| Rolling rail, a riveted boiler or distillation column, a steam engine or a machine shop, a wrought-iron bombard barrel, mounting a gun, a field gun, a motor truck, rolling stock | 4 |
+| A Bessemer blow, a charcoal blast furnace | 5 |
+| A coke blast furnace, gun founding in bronze or iron, raising a trebuchet | 6 |
+| A locomotive (up to 20) | 10 |
+
+The exact figure for every recipe is in the crew column of [Industrial Recipes](Industrial-Recipes). One hand in the gang must have the recipe's skill and level to lead it. The rest may be labourers of any skill: they work at their own rate and learn by it. Labourers alone do nothing (`status` says the gang has nobody to lead it), and the last place at a gang is kept for a leader; a leader who finds it full of labourers takes the newest one's place. A job one person does alone still needs that person to have the skill.
 
 Unattended processes (nitre beds, fermentation) need only elapsed time: a nitre bed takes 112 days, the whole year of four 28-day seasons. The server setting `industryTimeScale` multiplies all industrial times.
 
@@ -150,4 +215,9 @@ The chance is multiplied by 1.5 at skill 0 and falls to half at skill 20. A powd
 - Capping a chimney, or running it up inside a roof. The top must be open to the sky.
 - Fuelling a foundry with logs.
 - Expecting a crew larger than the recipe's limit to speed the job.
+- Sending one man to a blast furnace or a Bessemer converter. Without its gang the job does nothing at all.
+- Manning a gang with labourers only. One of them must have the recipe's skill.
 - Carrying finished metal home by hand. See [Transport and Logistics](Transport-and-Logistics).
+- Building a works with no store within 24 blocks, and feeding it a charge at a time by hand.
+- Building homes downwind of a chemical works, or beside a short chimney.
+- Keeping powder in a store with torches inside it, by a forge, or within its safe distance of a home.

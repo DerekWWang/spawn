@@ -7,6 +7,18 @@ title: Versions
 
 Each frozen version of the mod is named after a plant. These pages describe the newest one.
 
+## After Spruce (in development)
+
+Not yet a frozen version. What is new since Spruce:
+
+- **Nothing magic.** Brewing, enchanting and experience are gone: their items and recipes are banned, no experience orbs drop, only real status effects take hold, and milk and honey cure nothing. See [Units and Realism Rules](Units-and-Realism-Rules).
+- **Works and stores.** A works holds two charges of each input and works from storage buildings within 24 blocks: it draws each charge from them, stokes from them and puts its goods into them. See [Industrial Manufacturing](Industrial-Manufacturing).
+- **Smoke.** Working furnaces and stills smoke; breathed for long enough it ruins the lungs, so homes belong upwind and some way off.
+- **Heavy work takes a gang.** A blast furnace needs five or six at once, a Bessemer blow five, a locomotive ten. One skilled hand leads; the rest may be labourers. See [Industrial Manufacturing](Industrial-Manufacturing).
+- **Powder can go up.** Stores and works holding explosives can be set off by fire, sparks, torches, lightning and other blasts, and a store's survey gives its safe distance from homes.
+- **Industry at real scale.** Recipes checked against real practice: a brick clamp is 20,000 bricks and burns three weeks; lime burns five days, coke two, firebrick a week on coal; heavy chemicals go by the furnace charge (a Leblanc soda batch is 400 kg of salt, at three quarters of the theoretical yield); sulphuric acid needs eight lead chambers and a day a batch; glass melts take most of a day and their fuel; the Bessemer blow remelts its pig on coke; fermentation, retort charcoal, rail, musket and iron-gun figures are corrected. See [Industrial Recipes](Industrial-Recipes).
+- **Corrected:** wagons, holds and works accepted no goods that had been in a chest or a pocket (a fault introduced in Spruce), and the tech tree's natural lodestone was being removed as if it were the vanilla one.
+
 ## Spruce (1.0.0)
 
 Frozen on 21 November 2026, for Minecraft 26.3 with NeoForge 26.3.0.77. The source is tagged `spruce`.

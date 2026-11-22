@@ -87,6 +87,14 @@ One fuel tick is about 3.1 g of coal. A works burns fuel faster than a forge: se
 
 One block per tick is 20 metres per second, or 72 km/h. Gravity on shot is 9.8 m/s2. Vehicles accelerate and brake at real rates, and artillery flies at its real muzzle velocity with air drag: see [Railways](Railways) and [Siege Artillery](Siege-Artillery).
 
+## What does not exist
+
+Nothing magic can be made, held or used. Potions other than a bottle of water, splash and lingering potions, tipped and spectral arrows, enchanted books, the enchanting table, the brewing stand and the things only brewing needs (blaze powder, glistering melon, fermented spider eye, golden carrots), golden apples, suspicious stew, the turtle helmet, totems, elytra, beacons, ender pearls and eyes, experience bottles, and the vanilla anvil and grindstone (which mend and strip by spending experience) are taken from inventories, loot and trades, refused in the hand, and cannot be crafted. Enchantments are stripped from whatever bears them.
+
+Experience is not a substance: no experience orbs drop and none is gathered. What a person learns is their skills (see [Skills and Learning](Skills-and-Learning)).
+
+Of the status effects, only those a body can really come by take hold: poison, hunger, nausea, blindness, slowness, weakness and mining fatigue. Healing, strength, speed, sight in the dark, breathing water, floating, luck and the rest never do. Milk and honey are drink, not cures.
+
 ## What is still a Minecraft convention
 
 These are the places where the mod does not claim to match the world.

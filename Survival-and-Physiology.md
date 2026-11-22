@@ -249,6 +249,19 @@ Immunity is per strain and is lost on death.
 
 An eye reduced to 0 never recovers in that life. With both eyes at 0 the body is permanently blind: mental capacity is multiplied by 0.4, the vanilla blindness effect is applied and reading is impossible. Every other part, including a finger or toe reduced to 0, can recover.
 
+## Lungs and smoke
+
+Smoke from works (see [Industrial Manufacturing](Industrial-Manufacturing)) is breathed in and cleared again by the lungs with a half-life of half a game day. While the burden stays above the safe level (150), the lungs are scarred a little every moment; in clean air they mend half a point a day.
+
+| Lung function | Effect |
+| --- | --- |
+| 70% and above | None |
+| Below 70% | Chronic bronchitis: short of breath, movement falling with the lungs |
+| Below 35% | Emphysema |
+| 5% and below | The lungs fail: health is lost until death |
+
+With nothing left of the lungs a body can manage a fifth of its movement. `/survival json` reports `lungs` and `smoke`.
+
 ## Capacities
 
 Three capacities are computed from the states above. Each factor in a row multiplies the others.
