@@ -78,7 +78,7 @@ repeated in the last section).
 | Fuel values | Coal, coke and charcoal about 28 MJ/kg; air-dried wood about half | Sack 8,000 ticks; log 96,000; stick 80 | = |
 | Wood as fuel | Raw wood fires kilns and boilers but cannot reach smelting or welding heat | Logs are refused by bloomery, forge and foundry hearth | = |
 | Coke | An oven charge cokes to about 75% with 4% tar | 40 sacks of coal to 30 of coke and 40 kg of tar, 16 man-hours | = |
-| Wood distillation | Charcoal plus pyroligneous liquor, 1 to 2% methanol | 4 logs to 8 sacks and 30 L methanol | = |
+| Wood distillation | A retort gives a quarter of the wood as charcoal, plus pyroligneous liquor, 1 to 2% methanol | 4 logs to 22 sacks and 30 L methanol | = |
 | Hearth fuel | A furnace burns tens of kilograms an hour | Foundry 25 kg/h, stills 12 kg/h, shop engine boiler 100 kg/h | = |
 
 ### Metals
@@ -95,13 +95,13 @@ repeated in the last section).
 | Coke blast furnace | Larger burden, about a tonne of coke per tonne | 3,600 kg ore, 80 sacks coke, 240 kg lime, 2,000 kg pig | ~ |
 | Puddling | Pig to wrought iron at about 90%, two thirds of a tonne of coal per tonne, hearth fettled with oxide | 1,000 kg pig, 16 sacks coal, 50 kg ore to 900 kg, 60 man-hours | = |
 | Crucible steel | Bar iron melted with charcoal in pots | 30 kg iron and a sack of charcoal to 30 kg, smith 14 | = |
-| Bessemer | Five tonnes blown in twenty minutes, 10% loss, needs a blowing engine and a manganese addition | 5,000 kg pig to 4,500 kg steel, engine required; no manganese | ~ |
+| Bessemer | Five tonnes blown in twenty minutes, 10% loss, needs a blowing engine and a manganese addition | 5,000 kg pig, remelted on 24 sacks of coke, to 4,500 kg steel, engine required; no manganese | ~ |
 | Plate | Hammered at first, rolled once there are mills | 20 kg to 19 at the forge; 500 to 480 in the machine shop | = |
-| Rail | About 62 lb per yard | 31 kg per metre: 310 kg of steel rolls ten metres | = |
+| Rail | About 62 lb per yard | 31 kg per metre: 360 kg of steel rolls ten metres, a seventh lost to crop ends and scale | = |
 | Wire | 1 mm copper runs 140 m to the kilogram; hand drawing is slow | 1 kg to 140 m in 14 man-hours by hand; 10 kg to 1,400 m in 2 by machine | = |
 | Silver | Cupelled from argentiferous lead holding a few hundred grams to the tonne | 2,000 kg lead to 1 kg silver and 1,900 kg lead back | = |
-| Lime, brick, firebrick | Burned in clamps with cordwood; a tonne of stone gives 560 kg of lime | 1 m3 limestone and 3 logs to 1,400 kg; 2,000 lumps to 1,900 bricks; 480 lumps and sand to a cubic metre of firebrick | = |
-| Glass | Sand, alkali, lime. Forest glass took as much ash as sand, and ash is half a percent of the wood burned | A cubic metre of sand with 1,200 kg of wood ash, or with 500 kg of soda ash and 150 kg of lime | = |
+| Lime, brick, firebrick | Burned in clamps with cordwood; a tonne of stone gives 560 kg of lime | Lime: 1 m3 limestone and 3 logs to 1,400 kg, burnt five days (three burning, two cooling). Brick: a clamp of 20,000 from 21,000 lumps and 20 logs, 500 man-hours for one tender, about three weeks. Firebrick: 480 lumps and sand fired a week on 20 sacks of coal | = |
+| Glass | Sand, alkali, lime. Forest glass took as much ash as sand, and ash is half a percent of the wood burned | A cubic metre of sand with 1,200 kg of wood ash and 6 logs, or with 500 kg of soda ash, 150 kg of lime and 60 sacks of coal; a melt of about 20 hours for its crew of two; 45 sheets of soda glass, no more than the oxides | = |
 
 ### Chemistry
 
@@ -110,15 +110,15 @@ repeated in the last section).
 | Nitre bed | About a year to ripen; a few percent of the earth by weight in saltpetre | 64 kg matter, 16 ash, 16 straw, 112 days (the full year of four 28-day seasons); 64 kg earth leaches to 3 kg | = |
 | Sulfur | Roasted from pyrite | 4 kg pyrite to 1 kg | = |
 | Black powder | 75:15:10, milled wet away from fire | 125 kg saltpetre, one 25 kg sack of charcoal, 17 kg sulfur to 166 kg; a flame within four blocks destroys the mill | = |
-| Sulfuric acid | Sulfur burned with nitre in lead chambers | 20 kg sulfur and 1 kg nitre to 60 L, two lead chambers of 400 kg each | = |
+| Sulfuric acid | Sulfur burned with nitre in lead chambers | 20 kg sulfur and 1 kg nitre to 60 L a day, through eight lead chambers of 400 kg each (about a cubic metre of chamber per kilogram of sulfur a day) | = |
 | Nitric, hydrochloric, hydrofluoric acid | Nitre, salt or fluorspar with sulfuric acid; HF only in lead | As stated; HF needs the chambers and poisons | = |
-| Leblanc soda | Salt and acid to salt cake, then chalk and coal; HCl as by-product | 12 salt, 10 acid, 6 lime, a sack of coal to 10 kg soda ash and 8 L HCl; the lime is charged burnt rather than as chalk | ~ |
-| Caustic soda | Soda ash causticised with lime | 10 and 6 to 7 kg | = |
-| Bayer alumina | 2 to 2.5 t bauxite per tonne, caustic mostly recycled | 20 kg bauxite and 1 kg caustic to 9 kg | = |
+| Leblanc soda | Salt and acid to salt cake, then chalk and coal; HCl as by-product | By the furnace charge: 400 kg salt, 340 L acid, 200 kg lime and 10 sacks of coal to 270 kg soda ash (three quarters of theory) and 267 L HCl, 30 man-hours; the lime is charged burnt rather than as chalk | ~ |
+| Caustic soda | Soda ash causticised with lime | 300 kg soda and 180 kg lime to 210 kg | = |
+| Bayer alumina | 2 to 2.5 t bauxite per tonne, caustic mostly recycled | 600 kg bauxite and 30 kg caustic to 270 kg | = |
 | Cryolite | Synthesised from HF, alumina and soda | As stated | = |
 | Aluminium | Hall-Heroult, 2 kg alumina and about 25 kWh per kg in early cells, carbon anodes, cryolite bath | 20 alumina, a sack of coke, 1 cryolite to 10 kg at 100 kW for 2.5 hours | = |
 | Furnace silicon | Quartz and carbon in an arc furnace, 12 MWh per tonne | A cubic metre of sand and 20 sacks of coke to 450 kg at 400 kW | = |
-| Polysilicon | Trichlorosilane fractionated and reduced in hydrogen, 100 to 200 kWh per kg | 12 kg silicon and 40 L HCl to 10 kg at 150 kW for 10 hours, with a column and a cell for the hydrogen | = |
+| Polysilicon | Trichlorosilane fractionated and reduced in hydrogen, 100 to 200 kWh per kg | 12 kg silicon and 300 L HCl (three of HCl to one of silicon, much of the chlorine lost as tetrachloride) to 10 kg at 150 kW for 10 hours, with a column and a cell for the hydrogen | = |
 | Phosphorus | Bone ash (a sixth phosphorus), sand and coke in an arc furnace, 12 to 15 kWh per kg | 100 kg bone ash to 16 kg at 100 kW for two hours | = |
 | Tungsten | Soda leach of wolframite, acid precipitation, hydrogen reduction | 10 kg ore to 5 kg with soda, HCl and an electrolytic cell for the hydrogen | = |
 | Petroleum | Crude from wells, fractionally distilled to about a fifth petrol | 100 kg of surface oil sand to 10 L crude; 100 L crude to 20 L petrol and 10 L lubricant in a column | ~ |
@@ -297,8 +297,34 @@ cross, and none is hidden behind a number that pretends otherwise.
    and tea need three or four years from seed; the one-year establishment is the same compression
    the fruit trees already use. In worlds without the regional climate model, a coffee shrub dies
    only where the coarse biome-and-season temperature falls below freezing.
+18. **Smoke** is one dose for every works and every pollutant: coal smoke, sulphur dioxide, metal
+   fume and acid gas all wear the same single figure of lung function, and a closed house keeps
+   none of it out. The square-law fall-off and a chimney that halves the ground dose at four blocks
+   high stand for real plume dispersion, which depends on stack height, wind speed and weather far
+   more subtly. The lungs' half-day clearance and half a point a day of mending are chosen so that
+   years of harm happen in a game season or two.
+19. **Powder stores** go up by chance per five-second look near a source of ignition (half at open
+   fire, a twentieth at a torch a block away), not by the real chain of a spark meeting dust. The
+   blast is Minecraft's own explosion scaled by the cube root of the charge; there is no fragment
+   hazard, no blast wave reaching beyond the explosion's own radius, and no barricade or traverse
+   that would make a magazine safer at a shorter distance, as the real quantity-distance tables allow.
+20. **A works' yard** is any storage building whose walls come within 24 blocks; the yard hands who
+   carry each charge in and the goods out are not counted, take no time and cost no food. Two charges
+   at the hearth is a single rule for every works, where a real foundry's bins or a mill's floor
+   varied with the plant.
+21. **Gangs** are a least number of hands for each heavy job (five at a charcoal blast furnace, five
+   at a Bessemer blow, ten at a locomotive), led by any one of them at the job's skill. Real gangs had
+   set places (keeper, filler, gutterman; vesselman, blower, ladleman) and worked in relieved shifts
+   round the clock, and their pace was set by the leader as much as by each man's own. Here each hand
+   works at its own rate, there are no shifts, and nobody is relieved.
 
 ## Verification
+
+After Spruce, 2026-11-21: an independent check of the works recipes against real practice found fourteen errors, all corrected
+(rows above): a silicon die weighing seventy times a real one, a Bessemer blow and glass melts with no fuel to melt them, lead
+chambers passing thirty times their real throughput, coke and clamps fired in hours, heavy chemicals made a few kilograms at a
+time at Leblanc yields above any works', fermentation above the chemistry, a retort giving a clamp's charcoal, and the musket,
+soda glass, rail and iron gun gaining or losing metal. Heavy jobs then gained their least gangs (above). 265 GameTests pass.
 
 Version Spruce (1.0.0), frozen 2026-11-21: five independent reviews, one per group of mechanics, found 36
 faults and every one was fixed. Among them were wild cocoa reset to a seedling and killed by winter world-wide,

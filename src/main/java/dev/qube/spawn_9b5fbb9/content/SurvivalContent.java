@@ -209,7 +209,7 @@ public final class SurvivalContent {
         bus.addListener(SurvivalContent::tests);
         bus.addListener(SurvivalContent::creative);
     }
-    public static void init() { NaturalWorldRules.init(); ItemAging.init(); Pottery.init(); SeasonalCrops.init(); Husbandry.init(); Production.init(); dev.qube.spawn_9b5fbb9.controllers.ResourceActions.init(); dev.qube.spawn_9b5fbb9.world.ExtractionHistory.init(); dev.qube.spawn_9b5fbb9.industry.IndustrialContent.init(); }
+    public static void init() { NaturalWorldRules.init(); ItemAging.init(); Pottery.init(); SeasonalCrops.init(); Husbandry.init(); Production.init(); dev.qube.spawn_9b5fbb9.controllers.ResourceActions.init(); dev.qube.spawn_9b5fbb9.world.ExtractionHistory.init(); dev.qube.spawn_9b5fbb9.industry.IndustrialContent.init(); dev.qube.spawn_9b5fbb9.industry.Magazines.init(); }
     public static Item item(String id) { return MATERIALS.get(id).get(); }
     private static void creative(net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent event){event.removeIf(NaturalWorldRules::prohibited,CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);if(event.getTabKey()==CreativeModeTabs.INGREDIENTS)MATERIALS.values().forEach(event::accept);}
     private static void tests(RegisterGameTestsEvent event) {

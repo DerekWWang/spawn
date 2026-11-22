@@ -379,6 +379,25 @@ are rejected from spawning/loading, and supernatural items/progression are
 removed from gameplay. Natural equipment loses enchantments. Nether/End portal
 progression is disabled.
 
+**What does not exist cannot be made or used.** Potions (other than a bottle of
+water), splash and lingering potions, tipped and spectral arrows, enchanted books,
+the enchanting table, the brewing stand and everything brewing alone needs
+(blaze powder, glistering melon, fermented spider eye, golden carrots), golden
+apples, suspicious stew, the turtle helmet, totems, elytra, beacons, ender
+pearls and eyes, experience bottles, and the vanilla anvil and grindstone (which
+mend and strip by spending experience; the mod's own anvil is a smith's anvil)
+are banned: taken from inventories, loot and trades, refused in the hand, and
+their recipes struck so the grid cannot make them (`tools/strike-unreal-recipes.py`
+regenerates the stubs; a GameTest fails if any recipe still makes a banned thing).
+Enchantments are stripped from whatever bears them. Experience is not a
+substance: no experience orbs drop, from animals, ore or anything else, and none
+is gathered; what a person learns is their skills. Of the vanilla status effects
+only those a body can really come by take hold (poison, hunger, nausea,
+blindness, slowness, weakness, mining fatigue); healing, strength, speed, sight
+in the dark, breathing water and the rest never do. Milk and honey are drink,
+not cures. Vanilla names are matched only to vanilla items, so the tech tree's
+natural lodestone and the mod's anvil are not caught by the ban.
+
 Surface plants grow in coherent, habitat-limited stands rather than scattered
 mixed seed piles. Rice needs warm wet ground, brambles belong to woodland, and
 open-ground crops need exposed suitable soil. Apple trees form small groves.
@@ -445,11 +464,27 @@ barrel 300, a steam engine 1,500, a locomotive 12,000, a computer 4,000 and a
 server 30,000. Hands share the work up to the job's crew. `industryTimeScale`
 in the server config scales all of it for servers that want a shorter road.
 
+**Heavy work takes a gang.** A blast furnace is charged, tapped and cast by
+several hands at once, so one man alone does none of it however long he stays.
+Each heavy job has a least crew: two for crucible steel, puddling, glass and a
+wagon, three for rolling plate or a 400 kg bronze pour, four for a riveted
+boiler, a rail mill, a steam engine or mounting a gun, five for a Bessemer blow
+or a charcoal blast furnace, six for a coke furnace or gun founding, and ten for
+a locomotive (up to twenty). Until the gang is whole no charge goes in and
+nobody's hours count, and `status` says the works is short-handed. The gang
+needs one hand at the job's skill to lead it; the rest may be labourers of any
+skill, who work at their own rate and learn as they go. Labourers alone do
+nothing, and the last place is kept for a leader. A job one man does alone still
+wants a man who knows it.
+
 **Mass is conserved.** A six-pounder barrel is 400 kg of bronze, a bombard
 1.5 tonnes of wrought iron, a boiler 1.2 tonnes of plate, a locomotive 14
 tonnes of steel, 5 of plate and 3 of cast iron. A blast furnace charge is 3.6
 tonnes of ore, 80 sacks of coke and lime for 2 tonnes of pig; a Bessemer
-blow turns 5 tonnes into 4.5. A metre of rail is 31 kg. Copper is drawn 140 m
+blow turns 5 tonnes into 4.5, remelted on 24 sacks of coke. A metre of rail is 31 kg,
+and ten metres take 360 kg of steel. A brick clamp is 20,000 bricks and burns about three weeks; lime
+burns five days, coke two, firebrick a week on coal; heavy chemicals go by the furnace charge (a Leblanc
+soda batch is 400 kg of salt). Copper is drawn 140 m
 to the kilogram. No recipe turns out more metal than went in, and nothing
 assembled weighs more than its parts (tested).
 
@@ -496,6 +531,44 @@ sixteen ceramic packages and 256 aluminium bond wires make sixteen 16-pin
 logic packages. A computer takes 2,800 of them, 120 boards, 8 km of hook-up
 wire, 20 kg of solder and 6,000 passives; a server 20,000 chips (320,000
 bonds), 900 boards and 60 km of wire.
+
+**Works and their stores.** A works holds the charge it is working and the
+next one: two charges of each input, and no more. Deliveries by hand or from a
+wagon beyond that are refused. The rest belongs in stores nearby: storage
+buildings whose walls come within 24 blocks of the works. As each batch begins,
+the yard hands bring what the charge lacks from those stores (nearest first), and
+stokers top the fuel bunker up from the coal store when it burns below a
+quarter. What is made is carried into the same stores as there is room. Four
+batches of finished goods on the works floor with nowhere to go stop the works
+until they are collected or a store has room. Each move is booked in the
+society's records as used or produced. Where the stores are, how big they are and
+what is kept in them is a works' supply: a blast furnace's 3.6-tonne charges want
+an ore store and a coal store beside it.
+
+**Smoke.** A working chemical works, power station, foundry or machine shop
+smokes, and everyone who breathes it takes some in. The dose falls with the
+square of distance (in full at eight blocks, nothing beyond 48), drifts downwind
+with the regional wind (up to nearly twice as much downwind, a fifth upwind) and
+is thinned by chimney height (a four-high stack halves it). The lungs clear smoke
+with a half-life of half a game day; a burden kept above the safe level scars
+them, and they mend only half a point a day in clean air. Below 70% lung function
+a body is short of breath (movement falls to a fifth with nothing left) and has
+chronic bronchitis; below 35%, emphysema; at the last the lungs fail. Living
+eight blocks from a chemical works with a four-high stack ruins the lungs in a
+few weeks; twenty-four blocks off, the lungs keep up. `/survival json` reports
+`lungs` and `smoke`. Siting is the remedy: homes upwind, and some way off.
+
+**Powder can go up.** Any container or works holding explosives (black powder at
+1 kg a measure, powder charges, paper cartridges, explosive shells, TNT) is
+looked at every five seconds. Open fire or lava beside it sets it off within
+seconds, a lit campfire, a working forge or kiln, or a running furnace works
+near it sooner or later, and even a torch a block away now and then. Lightning
+close by, or a blast that reaches it, sets it off at once, so one store can take
+the next. The blast grows with the cube root of the powder held (five kilograms
+is a block of TNT) and carries fire. A storage building's survey gives the
+inhabited-building distance for what it holds (16 m times the cube root of the
+TNT equivalent: 59 m for 100 kg) and names any home inside it. Nothing forbids
+keeping powder by the houses; the blast is what comes of it.
 
 **Industry injures.** Finished batches at foundries, chemical works and machine
 shops carry a skill-dependent chance of burns, acid scalds and poisoning, or a

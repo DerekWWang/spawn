@@ -142,7 +142,8 @@ public final class TransportGameTests {
         var carter=IndustrialGameTests.worker(h,6,6,null,0);var shop=IndustrialGameTests.works(h,"workshop",8,8);
         Industry.select(carter,shop,"sleeper");Ledger.add(wagon.cargo,"minecraft:oak_log",300);Ledger.add(wagon.cargo,"minecraft:wheat",50);
         h.assertTrue(Vehicles.deliver(carter,wagon).success(),"A wagon drawn up alongside delivers straight to the works");
-        h.assertTrue(shop.stock.getOrDefault("minecraft:oak_log",0L)==300&&!wagon.cargo.containsKey("minecraft:oak_log")&&wagon.cargo.get("minecraft:wheat")==50,"Only what the works' recipe uses crosses over; the rest stays aboard");
+        h.assertTrue(shop.stock.getOrDefault("minecraft:oak_log",0L)==2&&wagon.cargo.get("minecraft:oak_log")==298&&wagon.cargo.get("minecraft:wheat")==50,"Only what the works' recipe uses crosses over, and only two charges of it; the rest stays aboard: "+shop.stock+" "+wagon.cargo);
+        wagon.cargo.remove("minecraft:oak_log"); // the rest of the timber goes to the timber store
         Ledger.add(shop.products,"spawn_9b5fbb9:sleeper",600);
         h.assertTrue(Vehicles.pickup(carter,wagon).success()&&wagon.cargo.get("spawn_9b5fbb9:sleeper")==22&&shop.products.get("spawn_9b5fbb9:sleeper")==578,"A two-tonne wagon takes on twenty-two 85 kg sleepers beside its fodder and leaves the rest: "+wagon.cargo);
         wagon.discard();carter.discard();h.succeed();

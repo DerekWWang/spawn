@@ -52,6 +52,9 @@ public final class LogisticsGameTests {
 
     static void registerFunctions(DeferredRegister<Consumer<GameTestHelper>> reg) {
         EngineGameTests.add(reg, "books_drift_until_a_stocktake", LogisticsGameTests::booksDrift);
+        EngineGameTests.add(reg, "works_draw_on_their_stores", LogisticsGameTests::worksDrawOnStores);
+        EngineGameTests.add(reg, "fumes_wear_out_lungs", LogisticsGameTests::fumesWearOutLungs);
+        EngineGameTests.add(reg, "powder_stores_can_blow_up", LogisticsGameTests::powderStoresCanBlowUp);
         EngineGameTests.add(reg, "spoilage_is_real_but_unrecorded", LogisticsGameTests::spoilageUnrecorded);
         EngineGameTests.add(reg, "good_storage_slows_spoilage", LogisticsGameTests::storageQuality);
         EngineGameTests.add(reg, "stocktake_on_paper_is_more_exact", LogisticsGameTests::stocktakeOnPaper);
@@ -82,9 +85,90 @@ public final class LogisticsGameTests {
         return society;
     }
 
+    /** A works holds two charges at its bench; it draws each charge from the store beside it, carries what it makes into the
+     * store, and stops when the store and its floor are both full. */
+    private static void worksDrawOnStores(GameTestHelper h) {
+        Building store = store(h, "test:yard");
+        ChestBlockEntity chest = chest(h);
+        chest.setItem(0, new ItemStack(net.minecraft.world.item.Items.OAK_LOG, 10));
+        var works = dev.qube.spawn_9b5fbb9.industry.IndustrialGameTests.works(h, "workshop", 11, 11);
+        var actor = dev.qube.spawn_9b5fbb9.industry.IndustrialGameTests.worker(h, 11, 9, null, 0);
+        var recipe = dev.qube.spawn_9b5fbb9.industry.Industry.RECIPES.get("sleeper");
+        h.assertTrue(dev.qube.spawn_9b5fbb9.industry.Industry.select(actor, works, "sleeper").success(), "the shop takes up sleepers");
+        actor.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.OAK_LOG, 5));
+        dev.qube.spawn_9b5fbb9.industry.Industry.deposit(actor, works, net.minecraft.world.InteractionHand.MAIN_HAND, false);
+        h.assertTrue(works.stock.getOrDefault("minecraft:oak_log", 0L) == 2 && actor.getMainHandItem().getCount() == 3, "A bench holds two charges; the rest stays in hand: " + works.stock);
+        works.stock.clear();
+        h.assertTrue(dev.qube.spawn_9b5fbb9.industry.Yard.fill(h.getLevel(), works, recipe) && works.stock.getOrDefault("minecraft:oak_log", 0L) == 1 && chest.getItem(0).getCount() == 9,
+                "The charge is brought from the store: " + works.stock + ", store holds " + chest.getItem(0) + "; stores in reach " + dev.qube.spawn_9b5fbb9.industry.Yard.stores(h.getLevel(), works).size() + ", store " + Engineering.current(h.getLevel(), store).problems + " functional " + Engineering.current(h.getLevel(), store).functional + " in level " + Engineering.in(h.getLevel()).contains(store));
+        dev.qube.spawn_9b5fbb9.industry.Ledger.add(works.products, "spawn_9b5fbb9:sleeper", 10);
+        dev.qube.spawn_9b5fbb9.industry.Yard.clear(h.getLevel(), works);
+        int sleepers = 0; for (int slot = 0; slot < chest.getContainerSize(); slot++) if (dev.qube.spawn_9b5fbb9.industry.Ledger.id(chest.getItem(slot)).equals("spawn_9b5fbb9:sleeper")) sleepers += chest.getItem(slot).getCount();
+        h.assertTrue(sleepers == 10 && works.products.isEmpty(), "What is made is carried into the store: " + sleepers + " sleepers stored, " + works.products + " on the floor");
+        for (int slot = 0; slot < chest.getContainerSize(); slot++) chest.setItem(slot, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64));
+        dev.qube.spawn_9b5fbb9.industry.Ledger.add(works.products, "spawn_9b5fbb9:sleeper", 4L * recipe.amount());
+        dev.qube.spawn_9b5fbb9.industry.Yard.clear(h.getLevel(), works);
+        var unmet = dev.qube.spawn_9b5fbb9.industry.Facility.unmet(h.getLevel(), works, recipe);
+        h.assertTrue(unmet.stream().anyMatch(u -> u.startsWith("room for the finished goods")), "With the store full and four batches on the floor, the works stops: " + unmet);
+        actor.discard();
+        EngineGameTests.done(h, store);
+    }
+
+    /** Works smoke falls off with distance and chimney height and drifts downwind; breathed near a chemical works it wears out the
+     * lungs within weeks, while a home a reasonable way off is untouched; clean air mends a little of the harm. */
+    private static void fumesWearOutLungs(GameTestHelper h) {
+        BlockPos works = new BlockPos(0, 64, 0);
+        double eight = dev.qube.spawn_9b5fbb9.industry.Fumes.share(works, new net.minecraft.world.phys.Vec3(8.5, 64, .5), 0, 0, 0);
+        double sixteen = dev.qube.spawn_9b5fbb9.industry.Fumes.share(works, new net.minecraft.world.phys.Vec3(16.5, 64, .5), 0, 0, 0);
+        double stack = dev.qube.spawn_9b5fbb9.industry.Fumes.share(works, new net.minecraft.world.phys.Vec3(8.5, 64, .5), 4, 0, 0);
+        double down = dev.qube.spawn_9b5fbb9.industry.Fumes.share(works, new net.minecraft.world.phys.Vec3(16.5, 64, .5), 0, 6, 0);
+        double up = dev.qube.spawn_9b5fbb9.industry.Fumes.share(works, new net.minecraft.world.phys.Vec3(-15.5, 64, .5), 0, 6, 0);
+        h.assertTrue(Math.abs(eight - 1) < .01 && Math.abs(sixteen - .25) < .02 && Math.abs(stack - .5) < .01, "Square-law fall-off, halved by a four-high stack: " + eight + " " + sixteen + " " + stack);
+        h.assertTrue(down > sixteen * 1.5 && up < sixteen * .5, "Downwind gets more, upwind less: " + down + " " + up);
+        double rate = dev.qube.spawn_9b5fbb9.industry.Fumes.emission("chemical_works");
+        var near = new dev.qube.spawn_9b5fbb9.survival.SurvivalState(); var far = new dev.qube.spawn_9b5fbb9.survival.SurvivalState();
+        double nearShare = dev.qube.spawn_9b5fbb9.industry.Fumes.share(works, new net.minecraft.world.phys.Vec3(8.5, 64, .5), 4, 0, 0);
+        double farShare = dev.qube.spawn_9b5fbb9.industry.Fumes.share(works, new net.minecraft.world.phys.Vec3(24.5, 64, .5), 4, 0, 0);
+        for (int i = 0; i < 20 * 240; i++) { // twenty days, five seconds at a time
+            near.breathe(rate * 5 * nearShare); far.breathe(rate * 5 * farShare);
+            near.hunger = far.hunger = near.thirst = far.thirst = 100;
+            near.advance(100, dev.qube.spawn_9b5fbb9.survival.SurvivalState.Activity.IDLE, dev.qube.spawn_9b5fbb9.survival.SurvivalState.Climate.MILD, true, false);
+            far.advance(100, dev.qube.spawn_9b5fbb9.survival.SurvivalState.Activity.IDLE, dev.qube.spawn_9b5fbb9.survival.SurvivalState.Climate.MILD, true, false);
+        }
+        h.assertTrue(near.lungs < 70 && near.conditions().contains("BRONCHITIS") || near.conditions().contains("EMPHYSEMA"), "Twenty days living eight metres from a chemical works: " + near.lungs + " " + near.conditions());
+        h.assertTrue(near.breath() < 1 && near.movement() < far.movement(), "Damaged lungs leave a body short of breath");
+        h.assertTrue(far.lungs > 99, "Twenty-four metres off, behind a stack, the lungs keep up: " + far.lungs);
+        double scarred = near.lungs;
+        for (int i = 0; i < 20 * 240; i++) { near.hunger = near.thirst = 100; near.advance(100, dev.qube.spawn_9b5fbb9.survival.SurvivalState.Activity.IDLE, dev.qube.spawn_9b5fbb9.survival.SurvivalState.Climate.MILD, true, false); }
+        h.assertTrue(near.lungs > scarred && near.lungs < scarred + 15, "Clean air mends a little, slowly: " + scarred + " -> " + near.lungs);
+        var copy = dev.qube.spawn_9b5fbb9.survival.SurvivalState.decode(near.encode());
+        h.assertTrue(Math.abs(copy.lungs - near.lungs) < 1e-9, "The lungs are saved with the body");
+        h.succeed();
+    }
+
+    /** Powder in a store goes up beside fire; a store's survey gives its safe distance and names the homes inside it. */
+    private static void powderStoresCanBlowUp(GameTestHelper h) {
+        h.assertTrue(Math.abs(dev.qube.spawn_9b5fbb9.industry.Magazines.safeDistance(100) - 58.6) < 1 && Math.abs(dev.qube.spawn_9b5fbb9.industry.Magazines.power(5) - 4) < .01,
+                "A hundred kilograms wants homes 59 m off; five kilograms is a block of TNT");
+        Building store = store(h, "test:magazine");
+        ChestBlockEntity chest = chest(h);
+        chest.setItem(0, new ItemStack(net.minecraft.world.item.Items.GUNPOWDER, 64));
+        Building home = EngineGameTests.building(h, new BlockPos(13, 1, 13), Direction.NORTH, BuildingUse.RESIDENCE, "test:magazine");
+        var survey = dev.qube.spawn_9b5fbb9.industry.Magazines.survey(h.getLevel(), store);
+        h.assertTrue(survey.stream().anyMatch(l -> l.startsWith("powder=64")) && survey.stream().anyMatch(l -> l.contains(home.name) && l.contains("blast would reach")), "The survey names the home inside the safe distance: " + survey);
+        chest.setItem(0, new ItemStack(net.minecraft.world.item.Items.GUNPOWDER, 2));
+        BlockPos at = h.absolutePos(new BlockPos(4, 1, 4));
+        h.assertTrue(dev.qube.spawn_9b5fbb9.industry.Magazines.ignition(h.getLevel(), at) == 0, "Nothing near to set it off");
+        h.setBlock(new BlockPos(5, 1, 4), net.minecraft.world.level.block.Blocks.FIRE);
+        h.assertTrue(dev.qube.spawn_9b5fbb9.industry.Magazines.ignition(h.getLevel(), at) >= .5, "Open fire beside it");
+        h.assertTrue(dev.qube.spawn_9b5fbb9.industry.Magazines.detonate(h.getLevel(), at) && !h.getLevel().getBlockState(at).is(net.minecraft.world.level.block.Blocks.CHEST), "It goes up, and takes the chest");
+        Engineering.remove(h.getLevel(), home.cornerstone);
+        EngineGameTests.done(h, store);
+    }
+
     /** A stone storehouse on the plot with one chest in it. */
     private static Building store(GameTestHelper h, String society) {
-        EngineGameTests.ground(h, 12);
+        EngineGameTests.ground(h, 16);
         EngineGameTests.hut(h, 2, 2, Blocks.COBBLESTONE);
         Building store = EngineGameTests.building(h, new BlockPos(2, 1, 2), Direction.NORTH, BuildingUse.STORAGE, society);
         Engineering.fit(h.getLevel(), store);

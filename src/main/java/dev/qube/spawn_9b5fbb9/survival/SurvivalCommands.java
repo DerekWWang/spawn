@@ -109,7 +109,7 @@ public final class SurvivalCommands {
         var s=SurvivalApi.state(actor);var json=new com.google.gson.JsonObject();json.addProperty("entity",actor.getUUID().toString());
         json.addProperty("recreation",s.recreation);json.addProperty("recreationHours",s.recreationTicks/1000d);json.addProperty("requiredHours",s.quotaTicks/1000d);
         json.addProperty("hunger",s.hunger);json.addProperty("thirst",s.thirst);json.addProperty("temperature",s.temperature);json.addProperty("health",actor.getHealth());
-        json.addProperty("movement",s.movement());json.addProperty("manipulation",s.manipulation());json.addProperty("mental",s.mental());json.addProperty("conditions",s.conditions());
+        json.addProperty("movement",s.movement());json.addProperty("lungs",Math.round(s.lungs*10)/10d);json.addProperty("smoke",Math.round(s.smoke));json.addProperty("manipulation",s.manipulation());json.addProperty("mental",s.mental());json.addProperty("conditions",s.conditions());
         json.addProperty("calendar",SurvivalApi.calendar(source.getLevel()));
         // Where the server has this body. A client reports its own movement, and the two can part; this is the one that counts.
         var where=new com.google.gson.JsonArray();where.add(actor.getX());where.add(actor.getY());where.add(actor.getZ());json.add("position",where);json.addProperty("riding",actor.isPassenger());json.addProperty("carried",dev.qube.spawn_9b5fbb9.industry.Ledger.carried(actor));json.addProperty("sleeping",actor.isSleeping());

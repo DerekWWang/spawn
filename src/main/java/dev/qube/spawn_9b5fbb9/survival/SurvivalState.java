@@ -34,6 +34,14 @@ public final class SurvivalState {
     public long feverReliefTicks;
     public static final long FEVER_RELIEF_TICKS=12000;
     public boolean woundInfection;
+    /** Smoke and fumes taken in and not yet cleared (dose units), and what is left of the lungs (100 sound). The lungs clear
+     * a dose with a half-life of half a day; a burden kept above {@link #SAFE_SMOKE} wears them down, and in clean air they
+     * mend by half a point a day. Damaged lungs leave a body short of breath, and at the last they fail. */
+    public double smoke,lungs=100;
+    public static final double SAFE_SMOKE=150,SMOKE_HALF_LIFE=12000;
+    public void breathe(double dose){if(dose>0)smoke+=dose;}
+    /** How far the lungs let a body exert itself: whole down to 70, then less and less, to a fifth with nothing left. */
+    public double breath(){return lungs>=70?1:.2+.8*Math.max(0,lungs)/70;}
     public final String[] clothing={"","","",""};
     public final long[] clothingWear=new long[4];
     public final int[] clothingColors={-1,-1,-1,-1};
@@ -45,7 +53,7 @@ public final class SurvivalState {
     public double movement(){
         double food=hunger>=50?1:hunger>=30?.8+(hunger-30)*.01:
             hunger>=10?.5+(hunger-10)*.015:.1+hunger*.04;
-        return Math.max(.01,food*(.15+.85*average(2,4)/100)*(.7+.3*average(18,28)/100)*thermalCapacity()*painCapacity());
+        return Math.max(.01,food*(.15+.85*average(2,4)/100)*(.7+.3*average(18,28)/100)*thermalCapacity()*painCapacity()*breath());
     }
     public double manipulation(){
         double food=.2+.8*Math.min(1,hunger/30);
@@ -154,6 +162,13 @@ public final class SurvivalState {
             if(severeSymptoms())damage+=step/rules.number("severeDamageTicks")*(feverReliefTicks>0?.5:1);
             feverReliefTicks=Math.max(0,feverReliefTicks-step);
             if(woundInfection){damage+=step/rules.number("woundDamageTicks");}
+            // Smoke: cleared by the lungs as it is breathed; a burden kept high scars them, clean air lets them mend a little.
+            if(smoke>0||lungs<100){
+                if(smoke>SAFE_SMOKE)lungs=Math.max(0,lungs-(smoke-SAFE_SMOKE)*.01*step/DAY*1d);
+                else if(smoke<SAFE_SMOKE/4)lungs=Math.min(100,lungs+.5*step/DAY);
+                smoke*=Math.pow(.5,step/SMOKE_HALF_LIFE);if(smoke<.01)smoke=0;
+                if(lungs<=5)damage+=step/2000d; // respiratory failure
+            }
             painkillerTicks=Math.max(0,painkillerTicks-step);
             if(mildTicks>0){mildTicks=Math.max(0,mildTicks-step);if(mildTicks==0)mildImmunity=livedTicks+rules.ticks("immunityTicks");}
             if(severeTicks>0){severeTicks=Math.max(0,severeTicks-step);if(severeTicks==0)severeImmunity=livedTicks+rules.ticks("immunityTicks");}
@@ -185,12 +200,13 @@ public final class SurvivalState {
         if(mildSymptoms())s.append("RESPIRATORY INFECTION ");if(severeSymptoms())s.append("SYSTEMIC INFECTION ");
         if(woundInfection)s.append("WOUND INFECTION ");if(blind())s.append("PERMANENT BLINDNESS ");
         if(temperature<rules.number("coldThreshold"))s.append("HYPOTHERMIA ");if(temperature>rules.number("hotThreshold"))s.append("HEAT STROKE ");
+        if(lungs<35)s.append("EMPHYSEMA ");else if(lungs<70)s.append("CHRONIC BRONCHITIS ");
         if(painkillerTicks>0)s.append("PAIN RELIEF ");if(feverReliefTicks>0)s.append("FEVER RELIEF ");return s.isEmpty()?"Stable":s.toString().trim();
     }
     public byte[] encode(){
         try{
             ByteArrayOutputStream bytes=new ByteArrayOutputStream();DataOutputStream out=new DataOutputStream(bytes);
-            out.writeInt(7);
+            out.writeInt(8);
             for(double value:new double[]{hunger,thirst,recreation,temperature,bleeding})out.writeDouble(value);
             for(long value:new long[]{livedTicks,dayElapsed,recreationTicks,quotaTicks,poisonTicks,painkillerTicks,
                 mildTicks,severeTicks,mildImmunity,severeImmunity,thermalTicks})out.writeLong(value);
@@ -202,13 +218,14 @@ public final class SurvivalState {
             rules.write(out);
             skills.write(out);
             out.writeLong(feverReliefTicks);
+            out.writeDouble(smoke);out.writeDouble(lungs);
             return bytes.toByteArray();
         }catch(IOException impossible){throw new IllegalStateException(impossible);}
     }
     public static SurvivalState decode(byte[] data){
         SurvivalState s=new SurvivalState();if(data.length==0||data.length>8192)return s;
         try{
-            DataInputStream in=new DataInputStream(new ByteArrayInputStream(data));int version=in.readInt();if(version<1||version>7)return s;
+            DataInputStream in=new DataInputStream(new ByteArrayInputStream(data));int version=in.readInt();if(version<1||version>8)return s;
             s.hunger=bounded(in.readDouble(),0,100);s.thirst=bounded(in.readDouble(),0,100);
             s.recreation=bounded(in.readDouble(),0,100);s.temperature=bounded(in.readDouble(),25,45);s.bleeding=bounded(in.readDouble(),0,10);
             s.livedTicks=Math.max(0,in.readLong());s.dayElapsed=Math.floorMod(in.readLong(),DAY);
@@ -224,6 +241,7 @@ public final class SurvivalState {
             if(version>=6)s.skills.read(in);else if(version==5)s.skills.readLegacy(in);
             if(version<6)s.skills.alignDay(s.dayElapsed);
             if(version>=7)s.feverReliefTicks=Math.max(0,Math.min(FEVER_RELIEF_TICKS,in.readLong()));
+            if(version>=8){s.smoke=Math.max(0,in.readDouble());s.lungs=Math.max(0,Math.min(100,in.readDouble()));}
             return s;
         }catch(IOException|IllegalArgumentException invalid){return new SurvivalState();}
     }

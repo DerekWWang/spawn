@@ -58,6 +58,9 @@ public final class WorldActions {
     private static final DeferredRegister<Consumer<GameTestHelper>> TESTS=DeferredRegister.create(Registries.TEST_FUNCTION,SurvivalContent.MODID);
     static {
         TESTS.register("environment_irrigation",()->IrrigationGameTests::conservation);
+        TESTS.register("unreal_recipes_struck",()->UnrealGameTests::unrealRecipesStruck);
+        TESTS.register("unreal_items",()->UnrealGameTests::unrealItems);
+        TESTS.register("unreal_effects",()->UnrealGameTests::unrealEffects);
         TESTS.register("environment_winter_harvest",()->IrrigationGameTests::winterHarvest);
         TESTS.register("skill_native_left_gather",()->NativeForageGameTests::leftGather);
         TESTS.register("skill_native_fruit_paths",()->NativeForageGameTests::fruitHarvestAndDismantle);
@@ -355,7 +358,7 @@ public final class WorldActions {
     }
     /** A recipe the mod has struck out. The game will not let one it knows of be absent, so each is kept as a recipe
      * that asks for bedrock, which nobody has; it is not a way of making anything and is not offered as one. */
-    private static boolean struck(CraftingRecipe recipe){
+    static boolean struck(CraftingRecipe recipe){
         var bedrock=new ItemStack(net.minecraft.world.item.Items.BEDROCK);for(var ingredient:recipe.placementInfo().ingredients())if(ingredient.test(bedrock))return true;return false;
     }
     private static boolean assign(List<Ingredient> ingredients,List<Supply> supplies,int[] used,int[] choices,int cursor,int[] budget){
@@ -442,7 +445,7 @@ public final class WorldActions {
         double cap=recipe.manual()?capacity(actor):1;boolean skilled=recipe.skill()==null||SkillApi.level(actor,recipe.skill())>=recipe.minimumSkill();if(recipe.skill()!=null){info.addProperty("skill",recipe.skill().name().toLowerCase(Locale.ROOT));info.addProperty("skillLevel",SkillApi.level(actor,recipe.skill()));info.addProperty("effectiveSkill",SkillApi.effective(actor,recipe.skill()));if(recipe.manual())cap*=SkillApi.workRate(actor,recipe.skill());}info.addProperty("skillAndCapacityPermit",skilled&&capacity(actor)>.05&&SurvivalApi.state(actor).manipulation()>=recipe.minimumManipulation());info.addProperty("loadedTicksAtCurrentCapacity",cap<=.05?-1:Math.ceil(recipe.ticks()/cap));info.addProperty("heatTicks",!recipe.heated()?0:cap<=.05?-1:(long)Math.ceil(recipe.ticks()/cap));info.addProperty("safeWaterRequired",recipe.second().equals("@safe_water"));return info;
     }
     /** What a recipe makes from the first choice in each of its slots. */
-    private static ItemStack sampleOutput(CraftingRecipe recipe){
+    static ItemStack sampleOutput(CraftingRecipe recipe){
         List<ItemStack> sample=new ArrayList<>();for(int index:recipe.placementInfo().slotsToIngredientIndex())sample.add(index<0?ItemStack.EMPTY:recipe.placementInfo().ingredients().get(index).items().findFirst().map(i->new ItemStack(i.value())).orElse(ItemStack.EMPTY));while(sample.size()<width(recipe)*height(recipe))sample.add(ItemStack.EMPTY);
         return recipe.assemble(CraftingInput.of(width(recipe),height(recipe),sample));
     }

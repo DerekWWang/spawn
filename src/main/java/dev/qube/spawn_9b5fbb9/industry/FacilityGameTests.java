@@ -47,9 +47,9 @@ public final class FacilityGameTests {
         h.succeed();
     }
     public static void foundryPlant(GameTestHelper h){
-        IndustrialGameTests.floor(h);var smith=IndustrialGameTests.worker(h,7,8,Skill.SMITHING,14);var foundry=IndustrialGameTests.works(h,"foundry",8,8);var level=h.getLevel();
+        IndustrialGameTests.floor(h);var smith=IndustrialGameTests.worker(h,7,8,Skill.SMITHING,14);var puller=IndustrialGameTests.worker(h,6,8,Skill.SMITHING,14);var foundry=IndustrialGameTests.works(h,"foundry",8,8);var level=h.getLevel();
         h.assertTrue(Industry.select(smith,foundry,"crucible_steel").success(),"The recipe can be selected before the plant exists");
-        foundry.stock.put("minecraft:iron_ingot",30L);foundry.stock.put("minecraft:charcoal",1L);foundry.fuel=8000;Industry.operate(smith,foundry);
+        foundry.stock.put("minecraft:iron_ingot",30L);foundry.stock.put("minecraft:charcoal",1L);foundry.fuel=8000;Industry.operate(smith,foundry);Industry.operate(puller,foundry);
         long now=SurvivalApi.calendar(level);foundry.advance(level,now);
         h.assertTrue(!foundry.active&&foundry.stock.get("minecraft:iron_ingot")==30&&lacks(foundry).contains("firebrick")&&lacks(foundry).contains("chimney"),"A bare foundry block melts nothing and consumes nothing: "+lacks(foundry));
         fill(h,7,2,9,9,3,10,plant("firebrick"));fill(h,10,2,8,10,4,8,plant("chimney"));
@@ -60,7 +60,7 @@ public final class FacilityGameTests {
         h.assertTrue(lacks(foundry).contains("chimney"),"A capped stack does not draw");
         h.setBlock(10,6,8,Blocks.AIR);foundry.survey(level,Industry.RECIPES.get("crucible_steel"));
         h.assertTrue(foundry.site.isEmpty(),"Hearth and open flue complete the plant: "+lacks(foundry));
-        foundry.advance(level,now+20);h.assertTrue(foundry.active,"With its plant the charge is melted");
+        foundry.advance(level,now+20);h.assertTrue(foundry.active,"With its plant and its melter and puller-out the charge is melted");
         foundry.active=false;Industry.select(smith,foundry,"pig_iron_charcoal");
         h.assertTrue(lacks(foundry).contains("24 firebrick")&&lacks(foundry).contains("at least 8")&&lacks(foundry).contains("blast"),"A blast furnace needs a bigger lining, a taller stack and a blast: "+lacks(foundry));
         // A furnace wants a casting floor under cover, not a hearth in a field.
@@ -69,7 +69,7 @@ public final class FacilityGameTests {
         h.assertTrue(lacks(foundry).contains("square metres of roofed working floor"),"Without its shed the foundry has no working floor: "+lacks(foundry));
         Industry.select(smith,foundry,"steel");
         h.assertTrue(lacks(foundry).contains("stationary steam engine"),"Bessemer steel needs a blowing engine: "+lacks(foundry));
-        smith.discard();h.succeed();
+        smith.discard();puller.discard();h.succeed();
     }
     public static void machineShopEngine(GameTestHelper h){
         IndustrialGameTests.floor(h);var turner=IndustrialGameTests.worker(h,7,8,Skill.ENGINEERING,10);var shop=IndustrialGameTests.works(h,"machine_shop",8,8);var level=h.getLevel();var recipe=Industry.RECIPES.get("precision_parts");

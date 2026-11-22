@@ -170,6 +170,8 @@ public final class Facility {
     /** Everything the selected recipe needs from the site that is not there. Cleanliness is tracked by the works itself. */
     public static List<String> unmet(ServerLevel level,WorksEntity works,Industry.Recipe recipe){
         var missing=new ArrayList<String>();BlockPos pos=works.getBlockPos();
+        // Finished goods with nowhere to go: the floor is full, and work stops until they are carried away.
+        if(Yard.full(works,recipe))missing.add("room for the finished goods: "+Ledger.count(works.products,recipe.output())+" lie on the works floor; collect them, or have a store within "+Yard.REACH+" blocks with room to take them");
         for(String need:recipe.needs()){
             int colon=need.indexOf(':');String kind=colon<0?need:need.substring(0,colon),argument=colon<0?"":need.substring(colon+1);
             switch(kind){

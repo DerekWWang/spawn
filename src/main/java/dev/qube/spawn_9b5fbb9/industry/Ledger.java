@@ -86,7 +86,7 @@ public final class Ledger {
         mass(25,"minecraft:coal","minecraft:charcoal","coke");
         mass(3.5,"minecraft:brick");mass(3.75,"minecraft:clay_ball");mass(45,"minecraft:glass");mass(7.5,"minecraft:glass_pane");mass(.5,"minecraft:glass_bottle");
         mass(1600,"minecraft:sand","minecraft:cobblestone");mass(1700,"minecraft:gravel");mass(2600,"minecraft:stone","limestone");mass(1300,"minecraft:dirt");
-        mass(.007,"copper_wire");mass(.01,"insulated_wire");mass(.00002,"fine_wire");mass(.002,"chip","chip_package");mass(.0001,"silicon_die");mass(.001,"passive_components");
+        mass(.007,"copper_wire");mass(.01,"insulated_wire");mass(.00002,"fine_wire");mass(.002,"chip","chip_package");mass(.0000015,"silicon_die");mass(.001,"passive_components");
         mass(.3,"circuit_board");mass(.0013,"silicon_wafer","wafer_oxidised","wafer_diffused","wafer_gated","wafer_contacted","patterned_wafer");mass(.2,"photomask");mass(.005,"minecraft:paper");
         mass(.031,"musket_ball");mass(.042,"paper_cartridge");mass(.52,"powder_charge");mass(3,"round_shot");mass(40,"stone_shot");mass(8,"explosive_shell");
         mass(31,"steel_rail");mass(85,"sleeper");mass(.25,"metal_rivet");mass(4.5,"musket");mass(2,"musket_barrel");mass(.4,"musket_lock");mass(1.2,"musket_stock");
@@ -168,7 +168,8 @@ public final class Ledger {
         // Bulk stowage keeps only what a thing is and how old it is. Anything that holds or bears more (a filled bundle,
         // a potion, an enchantment, writing, a map, wear, a name, a pot's making) would come out of the hold without it.
         for(var type:stack.getComponentsPatch().keySet()){
-            if(type==DataComponents.CUSTOM_DATA||type==DataComponents.REPAIR_COST)continue;
+            // A component taken away (the rules strip enchantments from everything they touch) is nothing carried.
+            if(!stack.has(type)||type==DataComponents.CUSTOM_DATA||type==DataComponents.REPAIR_COST)continue;
             if(type==DataComponents.CONTAINER&&(inside==null||!inside.nonEmptyItems().iterator().hasNext()))continue;
             return "This is not plain stock: what it holds or bears would be lost in bulk stowage";
         }

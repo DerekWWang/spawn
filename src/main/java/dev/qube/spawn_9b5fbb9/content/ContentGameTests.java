@@ -293,11 +293,13 @@ public final class ContentGameTests {
     public static void statusSpoilageAndStowage(GameTestHelper h){
         var actor=h.spawn(EntityTypes.VILLAGER,new BlockPos(1,2,1));SurvivalApi.enroll(actor);actor.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(SurvivalContent.item("fired_pot")));
         var status=SurvivalApi.vessel(actor,"status");h.assertTrue(status.success()&&status.message().equals("Empty pot."),"A pot's status is reported as a success: "+status.message());
-        var wheat=new ItemStack(Items.WHEAT);var tag=ItemAging.data(wheat);tag.putDouble("foodAge",1e12);tag.putLong("freshTick",0);ItemAging.data(wheat,tag);ItemAging.update(wheat,h.getLevel(),1);
+        var wheat=new ItemStack(Items.WHEAT);var tag=ItemAging.data(wheat);tag.putDouble("foodAge",1e12);tag.putLong("freshTick",SurvivalApi.calendar(h.getLevel())-24000);ItemAging.data(wheat,tag);ItemAging.update(wheat,h.getLevel(),1);
         h.assertTrue(ItemAging.data(wheat).getBooleanOr("spoiled",false)&&!wheat.has(net.minecraft.core.component.DataComponents.FOOD),"Spoiled grain is spoiled, and does not become something to eat");
         var bundle=new ItemStack(Items.BUNDLE);var inside=new net.minecraft.world.item.component.BundleContents.Mutable();inside.tryInsert(new ItemStack(Items.DIAMOND,8));bundle.set(net.minecraft.core.component.DataComponents.BUNDLE_CONTENTS,inside.toImmutable());
         var pick=new ItemStack(Items.IRON_PICKAXE);pick.setDamageValue(40);
         h.assertTrue(!dev.qube.spawn_9b5fbb9.industry.Ledger.unfit(bundle).isEmpty()&&!dev.qube.spawn_9b5fbb9.industry.Ledger.unfit(pick).isEmpty()&&dev.qube.spawn_9b5fbb9.industry.Ledger.unfit(new ItemStack(Items.COBBLESTONE,64)).isEmpty(),"A filled bundle and a worn pick are not bulk stock; cobblestone is");
+        var touched=new ItemStack(Items.COBBLESTONE,64);dev.qube.spawn_9b5fbb9.world.NaturalWorldRules.sanitize(touched);
+        h.assertTrue(dev.qube.spawn_9b5fbb9.industry.Ledger.unfit(touched).isEmpty(),"Cobblestone that has been in a chest or a pocket (and so had its enchantments stripped) is still plain stock: "+touched.getComponentsPatch());
         h.succeed();
     }
     /** A dead worker's job is taken up where it stands by the next hand that can do it. */

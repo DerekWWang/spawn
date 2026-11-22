@@ -28,6 +28,10 @@ public class WorksEntity extends BlockEntity {
     public long fuelLimit(){return station().equals("power_station")?64_000_000L:2_560_000L;}
     public final Map<String,Long> stock=new Ledger.Account(),products=new Ledger.Account();
     public final Set<String> workers=new LinkedHashSet<>();
+    /** How many were at a gang job when last looked at, if fewer than it needs (0 when the gang is whole or nobody is there). */
+    public int shortHanded;
+    /** True when a gang is at the job with nobody among it qualified to lead the work. */
+    public boolean unled;
     private final Map<String,Long> activeTicks=new HashMap<>();
     public String recipe="";
     public boolean active;
@@ -64,10 +68,13 @@ public class WorksEntity extends BlockEntity {
         if(!(world instanceof ServerLevel level)||level.getGameTime()%20!=0)return;
         // Food held as stock or as finished goods goes on ageing while it waits.
         if(level.getGameTime()%100==0){long before=Ledger.count(works.stock,Ledger.SPOILED)+Ledger.count(works.products,Ledger.SPOILED);Ledger.settle(works.stock,level);Ledger.settle(works.products,level);if(Ledger.count(works.stock,Ledger.SPOILED)+Ledger.count(works.products,Ledger.SPOILED)!=before)works.setChanged();}
+        // Yard hands carry finished goods off the floor to the stores whenever there is room, working or not.
+        if(level.getGameTime()%100==0){Yard.clear(level,works);if(Magazines.powder(works.stock)+Magazines.powder(works.products)>0)Magazines.note(level,pos);}
         works.advance(level,SurvivalApi.calendar(level));
     }
-    private boolean begin(Industry.Recipe r){
-        if(!Ledger.has(stock,r.inputs()))return false;
+    private boolean begin(ServerLevel level,Industry.Recipe r){
+        // The charge is brought from the yard's stores as it is wanted; the works itself holds only this one and the next.
+        if(!Yard.fill(level,this,r))return false;
         r.inputs().forEach((ingredient,count)->Ledger.take(stock,ingredient,count));active=true;return true;
     }
     public void advance(ServerLevel level,long now){
@@ -77,27 +84,44 @@ public class WorksEntity extends BlockEntity {
         long ticks=Industry.ticks(r);
         if(level.getGameTime()-siteAt>=100)survey(level,r);
         if(!site.isEmpty())return;
-        if(!active&&!begin(r))return;
-        setChanged();
-        if(station().equals("powder_mill")&&nakedFlame(level)){explode(level);return;}
-        double work;
+        // A mill holding its charge is a mill full of powder in the making, whether or not anyone is at it.
+        if(station().equals("powder_mill")&&(active||Ledger.has(stock,r.inputs()))&&nakedFlame(level)){explode(level);return;}
+        var hands=new ArrayList<LivingEntity>();
         if(r.attended()){
-            work=0;var hands=new ArrayList<LivingEntity>();
+            int leaders=0;
             for(var iterator=workers.iterator();iterator.hasNext();){
                 String id=iterator.next();LivingEntity actor=null;
                 try{if(level.getEntity(UUID.fromString(id)) instanceof LivingEntity living)actor=living;}catch(IllegalArgumentException malformed){iterator.remove();continue;}
                 if(actor==null)continue;
                 if(!actor.isAlive()||actor.getPersistentData().getLongOr("survivalWorksPos",Long.MIN_VALUE)!=worldPosition.asLong()){iterator.remove();continue;}
-                if(hands.size()>=r.maxWorkers()||actor.distanceToSqr(Vec3.atCenterOf(worldPosition))>64||!SurvivalApi.isHumanoid(actor))continue;
+                if(actor.distanceToSqr(Vec3.atCenterOf(worldPosition))>64||!SurvivalApi.isHumanoid(actor))continue;
                 SurvivalState body=SurvivalApi.state(actor);
-                if(body.manipulation()<.1||body.mental()<=.05||r.skill()!=null&&body.skills.level(r.skill())<r.minimumSkill())continue;
+                if(body.manipulation()<.1||body.mental()<=.05)continue;
+                // A man alone at a job must know it; a gang is led by one who does, and the rest may be labourers.
+                boolean qualified=r.skill()==null||body.skills.level(r.skill())>=r.minimumSkill();
+                if(!qualified&&r.minWorkers()<=1)continue;
                 // One pair of hands: the shared manual-labour gate also serves forges, looms and field work.
                 if(LaborGuard.worldBusy(actor)||LaborGuard.gridBusy(actor)||LaborGuard.forgeBusy(actor))continue;
                 if(level.getGameTime()-actor.getPersistentData().getLongOr("survivalManualWorkAt",Long.MIN_VALUE/2)<20)continue;
-                hands.add(actor);work+=20*SkillApi.manualRate(body,r.skill());
+                if(qualified)hands.add(leaders++,actor);else hands.add(actor);
             }
+            // Those who know the work take the places first.
+            if(hands.size()>r.maxWorkers())hands.subList(r.maxWorkers(),hands.size()).clear();
+            leaders=Math.min(leaders,hands.size());
+            // A gang job is done by the gang together or not at all: no charge goes in, and nobody's hours count, until it is whole and led.
+            int shortNow=hands.size()<r.minWorkers()?hands.size():0;boolean unledNow=!hands.isEmpty()&&leaders==0;
+            if(shortNow!=shortHanded||unledNow!=unled){shortHanded=shortNow;unled=unledNow;setChanged();}
+            if(hands.isEmpty()||hands.size()<r.minWorkers()||leaders==0)return;
+        }else if(shortHanded!=0||unled){shortHanded=0;unled=false;setChanged();}
+        if(!active&&!begin(level,r))return;
+        setChanged();
+        double work;
+        if(r.attended()){
+            work=0;for(LivingEntity actor:hands)work+=20*SkillApi.manualRate(SurvivalApi.state(actor),r.skill());
             if(work<=0)return;
             long burn=20L*Industry.fuelRate(station());
+            // Stokers bring fuel from the coal yard when the bunker runs below a quarter.
+            if(r.burnsFuel()&&level.getGameTime()%100==0)Yard.stoke(level,this,fuelLimit()/4);
             if(r.burnsFuel()&&fuel<burn)return;
             // Energy follows the work actually done, so a batch costs the same kilowatt-hours however many hands are on it.
             if(r.electric()&&!Facility.draw(level,worldPosition,r.load(),work/(20d*Math.max(1,r.maxWorkers())))){site=List.of("the power station cannot carry this load (each generator gives "+Facility.GENERATOR_KW+" kW before cable loss; this job draws "+r.load()+" kW)");siteAt=level.getGameTime();return;}
@@ -110,13 +134,16 @@ public class WorksEntity extends BlockEntity {
             }
         }else{
             work=Math.min(dt,64L*ticks);
+            if(r.burnsFuel()&&level.getGameTime()%100==0)Yard.stoke(level,this,fuelLimit()/4);
             if(r.burnsFuel()){work=Math.min(work,fuel);fuel-=(long)work;}
             if(work<=0)return;
         }
         progress+=work;
+        // Working, it smokes: those who breathe it near the works take it in.
+        if(level.getGameTime()%100==0)Fumes.emit(level,this,5);
         for(int guard=0;active&&progress>=ticks&&guard<64;guard++){
             progress-=ticks;finish(level,r);
-            if(!begin(r)){active=false;progress=0;}
+            if(!begin(level,r)){active=false;progress=0;}
         }
     }
     private void finish(ServerLevel level,Industry.Recipe r){

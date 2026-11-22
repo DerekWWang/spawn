@@ -36,6 +36,8 @@ public final class IndustrialGameTests {
         TESTS.register("industry_powder_mill_fire",()->IndustrialGameTests::powderMillFire);
         TESTS.register("industry_yard_rolls_out_cart",()->IndustrialGameTests::yardRollsOutCart);
         TESTS.register("industry_demolition_spills_stock",()->IndustrialGameTests::demolitionSpillsStock);
+        TESTS.register("industry_works_smoke_reaches_people",()->IndustrialGameTests::worksSmokeReachesPeople);
+        TESTS.register("industry_gang_jobs_need_their_gang",()->IndustrialGameTests::gangJobsNeedTheirGang);
         TESTS.register("techtree_no_dead_ends",()->FacilityGameTests::noDeadEnds);
         TESTS.register("techtree_era_gates",()->FacilityGameTests::eraGates);
         TESTS.register("facility_foundry_plant",()->FacilityGameTests::foundryPlant);
@@ -161,10 +163,10 @@ public final class IndustrialGameTests {
         var novice=worker(h,1,1,null,0);var works=works(h,"workshop",2,1);
         Industry.select(novice,works,"musket");
         h.assertTrue(Industry.operate(novice,works).message().contains("level 12"),"Assembling a musket needs a practised smith");
-        works.stock.put("spawn_9b5fbb9:musket_barrel",8L);works.stock.put("spawn_9b5fbb9:musket_lock",8L);works.stock.put("spawn_9b5fbb9:musket_stock",8L);works.stock.put("spawn_9b5fbb9:steel_ingot",1L);works.stock.put("spawn_9b5fbb9:metal_rivet",16L);
+        works.stock.put("spawn_9b5fbb9:musket_barrel",8L);works.stock.put("spawn_9b5fbb9:musket_lock",8L);works.stock.put("spawn_9b5fbb9:musket_stock",8L);works.stock.put("spawn_9b5fbb9:steel_ingot",4L);works.stock.put("spawn_9b5fbb9:bronze_ingot",4L);works.stock.put("spawn_9b5fbb9:metal_rivet",16L);
         works.workers.add(novice.getUUID().toString());novice.getPersistentData().putLong("survivalWorksPos",works.getBlockPos().asLong());
         long now=SurvivalApi.calendar(h.getLevel());works.advance(h.getLevel(),now);works.advance(h.getLevel(),now+20);
-        h.assertTrue(works.active&&works.progress==0&&works.products.isEmpty(),"An unqualified hand contributes no work even if listed");
+        h.assertTrue(!works.active&&works.progress==0&&works.products.isEmpty()&&Ledger.count(works.stock,"spawn_9b5fbb9:musket_barrel")==8,"An unqualified hand contributes no work, and commits no charge, even if listed");
         novice.discard();h.succeed();
     }
     public static void electronicsBill(GameTestHelper h){
@@ -244,8 +246,49 @@ public final class IndustrialGameTests {
         Industry.select(actor,works,"sleeper");hand(actor,new ItemStack(Items.OAK_LOG,5));Industry.deposit(actor,works,InteractionHand.MAIN_HAND,false);
         h.getLevel().destroyBlock(pos,false);
         int logs=h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,new net.minecraft.world.phys.AABB(pos).inflate(3),e->e.getItem().is(Items.OAK_LOG)).stream().mapToInt(e->e.getItem().getCount()).sum();
-        h.assertTrue(logs==5,"Delivered stock is real material and spills when the works is demolished: "+logs);
+        h.assertTrue(logs==2&&actor.getMainHandItem().getCount()==3,"The works takes two charges (the rest stays in hand), and what it took is real material that spills when it is demolished: "+logs);
         actor.discard();h.succeed();
+    }
+    /** A working chemical works' smoke reaches the people near it, more the nearer they are; a workshop gives off none. */
+    /** A wagon is built by two at once, a locomotive by ten: one wright alone commits nothing and does nothing, however long he
+     * stays. The gang is led by one who knows the work; the others may be labourers, but labourers alone do nothing. */
+    public static void gangJobsNeedTheirGang(GameTestHelper h){
+        for(var entry:Industry.RECIPES.entrySet()){
+            var r=entry.getValue();
+            h.assertTrue(r.attended()?r.minWorkers()>=1&&r.maxWorkers()>=r.minWorkers():r.minWorkers()==0,"Every attended job has room for its whole gang, and unattended ones need none: "+entry.getKey());
+        }
+        h.assertTrue(Industry.RECIPES.get("locomotive").minWorkers()==10&&Industry.RECIPES.get("steel").minWorkers()==5&&Industry.RECIPES.get("pig_iron").minWorkers()==6&&Industry.RECIPES.get("sleeper").minWorkers()==1,"Real gangs: an erecting shop, a Bessemer pit and a blast furnace, against a man with an adze");
+        floor(h);var first=worker(h,7,8,Skill.CONSTRUCTION,8);var second=worker(h,9,8,null,0);var third=worker(h,8,9,null,0);var yard=works(h,"assembly_yard",8,8);var level=h.getLevel();
+        h.assertTrue(Industry.select(first,yard,"wagon").success(),"A yard builds wagons");
+        yard.stock.put("spawn_9b5fbb9:vehicle_frame",2L);yard.stock.put("spawn_9b5fbb9:wooden_wheel",4L);yard.stock.put("spawn_9b5fbb9:harness",2L);yard.stock.put("minecraft:oak_planks",4L);
+        var alone=Industry.operate(first,yard);
+        h.assertTrue(alone.success()&&alone.message().contains("nothing is done until 2"),"One wright may take his place, and is told he needs a mate: "+alone.message());
+        long now=SurvivalApi.calendar(level);yard.advance(level,now);yard.advance(level,now+20);
+        h.assertTrue(!yard.active&&yard.progress==0&&Ledger.count(yard.stock,"spawn_9b5fbb9:vehicle_frame")==2,"One wright alone commits no charge and does no work");
+        h.assertTrue(yard.shortHanded==1&&Industry.status(yard).contains("short-handed: 1 of 2"),"The works says it is short-handed: "+Industry.status(yard));
+        var mate=Industry.operate(second,yard);
+        h.assertTrue(mate.success()&&mate.message().contains("labourer"),"An unskilled hand joins the gang as a labourer: "+mate.message());
+        yard.advance(level,now+40);
+        h.assertTrue(yard.active&&yard.progress>0&&yard.shortHanded==0&&!yard.unled&&Ledger.count(yard.stock,"spawn_9b5fbb9:vehicle_frame")==0,"With the wright and his labourer at it the frames go in and the work begins: active="+yard.active+" progress="+yard.progress);
+        double paired=yard.progress;Industry.leave(second);
+        // A hand works one second in each; the next look comes a second later, as the works itself ticks.
+        h.runAfterDelay(21,()->{
+            yard.advance(level,SurvivalApi.calendar(level));
+            h.assertTrue(yard.progress==paired&&yard.shortHanded==1,"When the mate walks off the job stops where it stood: progress "+yard.progress+" of "+paired+", short-handed "+yard.shortHanded);
+            Industry.leave(first);h.assertTrue(Industry.operate(second,yard).success()&&Industry.operate(third,yard).success(),"Two labourers may stand at the job");
+            yard.advance(level,SurvivalApi.calendar(level));
+            h.assertTrue(yard.progress==paired&&yard.unled&&Industry.status(yard).contains("to lead the gang"),"Two labourers with no wright do nothing, and the works says why: "+Industry.status(yard));
+            first.discard();second.discard();third.discard();h.succeed();
+        });
+    }
+    public static void worksSmokeReachesPeople(GameTestHelper h){
+        floor(h);var works=works(h,"chemical_works",8,8);var near=worker(h,8,6,null,0);var far=worker(h,14,14,null,0);
+        Fumes.emit(h.getLevel(),works,5);
+        double a=SurvivalApi.state(near).smoke,b=SurvivalApi.state(far).smoke;
+        h.assertTrue(a>0&&b>0&&a>b,"Smoke reaches both, the nearer more: "+a+" "+b);
+        var shop=works(h,"workshop",3,3);double before=SurvivalApi.state(near).smoke;Fumes.emit(h.getLevel(),shop,5);
+        h.assertTrue(SurvivalApi.state(near).smoke==before,"A workshop gives off no smoke");
+        near.discard();far.discard();h.succeed();
     }
     /** A works holding more than would survive its fall is not pulled down until it is emptied. */
     public static void fullWorksIsNotPulledDown(GameTestHelper h){

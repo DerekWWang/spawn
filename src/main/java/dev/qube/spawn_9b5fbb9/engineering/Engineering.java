@@ -597,7 +597,10 @@ public final class Engineering {
         }
         switch (b.use) {
             case RESIDENCE -> out.add("room=" + a.interiorVolume + "m3 beds=" + a.beds + " doors=" + a.doors + " capacity=" + a.capacity);
-            case STORAGE -> out.add("containers=" + a.containers.size() + " slots=" + a.containerSlots + " enclosed=" + a.enclosed);
+            case STORAGE -> {
+                out.add("containers=" + a.containers.size() + " slots=" + a.containerSlots + " enclosed=" + a.enclosed);
+                out.addAll(dev.qube.spawn_9b5fbb9.industry.Magazines.survey(level, b));
+            }
             case PEN -> out.add("fenced=" + a.penArea + "m2 capacity=" + a.capacity);
             case BARRIER -> out.add("water depth=" + a.water.maxDepth() + "m load=" + Math.round(a.water.worst() * 100) + "% storm load="
                     + Math.round(a.waterInStorm.worst() * 100) + "%");

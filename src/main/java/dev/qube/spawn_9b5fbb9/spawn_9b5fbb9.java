@@ -49,6 +49,7 @@ public final class spawn_9b5fbb9 {
         // survival
         dev.qube.spawn_9b5fbb9.environment.WorldEnvironment.init();
         dev.qube.spawn_9b5fbb9.survival.RealismData.init();
+        dev.qube.spawn_9b5fbb9.world.NaturalWorldRules.registerMod(bus);
         SurvivalContent.register(bus); dev.qube.spawn_9b5fbb9.world.ChunkRecords.register(bus); dev.qube.spawn_9b5fbb9.world.SpawnCategories.register(bus); SurvivalContent.init();
         dev.qube.spawn_9b5fbb9.controllers.WorldActions.register(bus);
         dev.qube.spawn_9b5fbb9.controllers.WorldActions.init();
