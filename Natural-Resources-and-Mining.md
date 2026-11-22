@@ -87,13 +87,25 @@ So 80% of the ore in a copper body is malachite, 64% of the ore in a coal body i
 
 ## What lies on the surface
 
+Gathering is a pick-up. Click a patch (or `/survival gather <x> <y> <z>` within four blocks of it) and what it gives is in your pack at once: there is no timer and nothing to wait for. Each pick-up costs a little hunger and counts as practice in Foraging.
+
+The plants the world already grows give to a bare hand as well. Use an empty hand on them, or break them:
+
+| Plant | Gives |
+| --- | --- |
+| Leaves of any tree | 2 sticks (the leaf block is taken). Shears take the leaves whole instead |
+| Dead bush | 2 sticks |
+| Short grass, fern | 1 plant fibre |
+| Tall grass, large fern, vines | 2 plant fibre |
+| A log peeled with an axe | 2 plant fibre (bast), as well as the stripped log. Once: a peeled log has no more |
+
 | Resource | Where | Chance | Gathering gives |
 | --- | --- | --- | --- |
 | Loose stones | On bare rock, gravel or sandstone | 3% of positions | 3 loose stone |
 | Loose stones | On any other firm ground | 0.1% of positions | 3 loose stone |
 | Loose stones | Along the waterline: a sand or gravel beach | 5% of positions | 3 loose stone |
 | Loose stones | Along the waterline: a grassy bank | 1.25% of positions | 3 loose stone |
-| Fallen sticks | On soil within 4 blocks of logs or leaves | 1.8% of positions | 2 sticks |
+| Fallen sticks | On soil within 4 blocks of logs or leaves | 1.8% of positions | 4 sticks |
 | Wild plants (fibre) | The woodland floor: forest, taiga, jungle | 0.8% of wooded soil | 2 plant fibre |
 | Seashells | Any shore: a beach, or a fifth as often a grassy bank | 2% of beach positions | 3 seashells |
 
@@ -268,7 +280,7 @@ Old chunks may still hold the earlier `tin_ore` block. It now yields 60 kg of ca
 | `/survival resources [radius]` | Lists visible resources within 1 to 16 blocks (default 12) |
 | `/survival prospect` | Identifies the mineral sample in your main hand |
 | `/survival prospect <x> <y> <z>` | Identifies an exposed block within 4 blocks |
-| `/survival gather <x> <y> <z>` | Starts gathering a loose stone, stick or wild plant block. `/survival forage` is the same command |
+| `/survival gather <x> <y> <z>` | Picks up a loose stone, stick or wild plant, or takes sticks or fibre from leaves, grass, fern, vine or a dead bush, at once. `/survival forage` is the same command |
 | `/survival mine <x> <y> <z>` | Starts a timed mining job on a block within 4 blocks |
 | `/survival jobs` | Shows your current job and its progress |
 | `/survival cancel` | Stops the current job |

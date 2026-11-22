@@ -15,7 +15,7 @@ Every simulated humanoid has sixteen independent skills, each from level 0 to le
 | Smithing | Manual work at the forge and anvil; the industrial recipes that use it | Work speed. Gates metal tools, weapons, armour and parts. |
 | Weaving | Hand-processing flax fibre and twisting cordage on the crafting grid; all loom work | Work speed. Gates pants and jackets. |
 | Farming | Timed tilling, sowing, irrigating and crop harvesting jobs | Work speed of those jobs |
-| Foraging | Timed gathering of wild stands; harvesting fruit trees | Work speed of those jobs |
+| Foraging | Gathering stones, sticks, wild stands and standing plants (each pick-up counts as 40 ticks of practice); harvesting fruit trees | Work speed of fruit harvesting. Gathering itself is done at once at any level |
 | Hunting | Killing a real animal | Speed of each strike in a `/survival hunt` job |
 | Mining | Timed extraction of natural stone and ore; crushing mineral at the anvil; dressing stone shot | Work speed. Prospecting confidence is 50% plus 2% per level, up to 90%. |
 | Construction | Grid crafting of wooden parts and workstations; laying track; crossbow stocks; the industrial recipes that use it | Work speed. Gates crossbow stocks and industrial building work. |
@@ -228,7 +228,7 @@ Skills die with the learner. Death is permanent, and a player an operator revive
 | `/survival planning` | Your capacities, skills, current job, crop calendar and a paged recipe catalogue |
 | `/survival jobs` | Your current manual job and its progress |
 | `/survival cancel` | Cancel the current job and return reserved supplies. No XP is paid. |
-| `/survival forage <pos>`, `/survival hunt <animal>` | Start a timed gathering job or a hunt |
+| `/survival forage <pos>`, `/survival hunt <animal>` | Gather at once, or start a hunt |
 
 The skills page can also be opened from the health screen (**H**) with the "Skills and interests" button.
 

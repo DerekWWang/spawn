@@ -5,7 +5,7 @@ title: Building Crafting and Workstations
 
 # Building Crafting and Workstations
 
-Nothing in this mod is made in an instant. Gathering, mining, farming, crafting in the grid and work at a station all take real working time from a body that can do one manual thing at a time, and the time depends on that body's skill and condition. Finished metal goods, pottery and textiles cannot be made in the crafting grid at all: they come from five workstations, the kiln, bloomery, forge, anvil and loom, which take real inputs, real fuel and real hours. Placing blocks is the exception. Building stays as free as in vanilla. This page explains how work is done, how each station is fuelled and run, and lists every station recipe.
+Nothing in this mod is made in an instant. Picking up what lies on the ground is the one thing that is: a stone, a stick or a handful of fibre is in your pack as soon as you click it. Mining, farming, crafting in the grid and work at a station all take real working time from a body that can do one manual thing at a time, and the time depends on that body's skill and condition. Finished metal goods, pottery and textiles cannot be made in the crafting grid at all: they come from five workstations, the kiln, bloomery, forge, anvil and loom, which take real inputs, real fuel and real hours. Placing blocks is the exception. Building stays as free as in vanilla. This page explains how work is done, how each station is fuelled and run, and lists every station recipe.
 
 ## Building is free
 
@@ -57,7 +57,7 @@ Every manual job is rated in base work ticks. There are 1,000 ticks in a game ho
 
 | Job | Base work ticks | Skill | Started by |
 | --- | --- | --- | --- |
-| Gather | 40 | Foraging | Clicking a loose stone, stick or wild plant block |
+| Gather | none: done at once, into your pack | Foraging | Clicking a loose stone, stick or wild plant block, or using an empty hand on leaves, grass, fern, vine or a dead bush |
 | Harvest | 60 | Farming or Foraging | Left-clicking a crop, clicking a berry bush or fruit tree |
 | Till | 100 | Farming | Right-clicking soil with a hoe |
 | Sow | 60 | Farming | Right-clicking with a seed |

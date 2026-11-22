@@ -5,7 +5,7 @@ title: Power and Cleanrooms
 
 # Power and Cleanrooms
 
-Electricity is made by burning coal under a boiler and carried along cable ducts to the works that need it. A cleanroom is a sealed, filtered, powered room that semiconductor work cannot do without. Both are layouts you build to rules; neither is a single magic block.
+Electricity is made by a dynamo turned by steam, falling water or wind, and carried along cable ducts to the works that need it. A cleanroom is a sealed, filtered, powered room that semiconductor work cannot do without. Both are layouts you build to rules; neither is a single magic block.
 
 ## The power station
 
@@ -13,19 +13,48 @@ A power station is the switchboard block (built at an assembly yard) plus the pl
 
 | It needs | Where |
 | --- | --- |
-| At least one generating set: a generator and a stationary engine to turn it | Both within three blocks of the switchboard. Each generator needs its own engine |
-| A steam boiler | Within four blocks |
-| A chimney at least 6 high, open to the sky | Within three blocks of the boiler |
-| Feed water | Within six blocks of the boiler |
-| Fuel | Stoked into the switchboard: coal, coke, charcoal, logs or sticks. It bunkers 8,000 sacks (200 tonnes) |
+| At least one generating set: a generator and something to turn it | The generator within three blocks of the switchboard, or anywhere beside a cable duct that runs to it (up to 600 blocks of duct). Its prime mover within four blocks of the generator. One generating set feeds one switchboard: a second power station in reach of the same generator or prime mover gets nothing from it |
+| For a steam set: a stationary engine, and a steam boiler | The boiler within four blocks of the engine or of the switchboard. Each generator needs its own engine |
+| For a steam set: a chimney at least 6 high, open to the sky | Within three blocks of the boiler |
+| For a steam set: feed water | Within six blocks of the boiler |
+| For a steam set: fuel | Stoked into the switchboard: coal, coke, charcoal, logs or sticks. It bunkers 8,000 sacks (200 tonnes) |
+| For a water set: a water turbine in a dam | See Water power below |
+| For a wind set: a wind rotor on a tower | See Wind power below |
 
-`/survival works status` at the switchboard shows whether it is running, its generators and capacity, the load in the current second, and fuel in sacks.
+`/survival works status` at the switchboard shows whether it is running, its generators, its capacity split into steam and water-and-wind, what each turbine and rotor is giving and why, the load in the current second, and fuel in sacks. The station surveys its plant every five seconds.
+
+### Water power
+
+There is no dam block. A dam is whatever you build that holds still water above a turbine, and the game judges it.
+
+| Rule | Value |
+| --- | --- |
+| The turbine | Built at an assembly yard: 2 x 2 x 2. Set it into the foot of the dam so that the reservoir's still water stands against it |
+| Tailrace | An open channel beside the turbine's foot on the side away from the reservoir. It must run out under the open sky: a closed pocket is not a tailrace. Of several ways out, the turbine discharges to the lowest water |
+| Head | The fall from the reservoir's surface to the tailwater, or to the turbine's foot if the tailrace is dry. At least 2 m |
+| The wall | Judged all round the reservoir, wherever a built wall has the water on one face and open air or lower water on the other: a gravity wall must be about half as thick as the depth of water against it. It must be of stone, brick, concrete or driven timber; glass, wool and the like hold nothing. A wall that would give way stops the turbine and `status` says where. Living rock, and a bank that is only faced with masonry, are not judged |
+| Flow | 3 m3/s if the reservoir's surface lies in a river and is at least 40 square metres, plus 0.005 m3/s for each square metre of its surface. One turbine passes at most 2 m3/s, and all turbines on one reservoir share the flow, however far apart they stand |
+| Output | 9.81 x flow x head x 0.8 kilowatts. A river dammed 6 m high gives a turbine 94 kW, enough for two dynamos |
+
+A dynamo takes at most 35 kW, so a strong turbine wants several dynamos within four blocks of it.
+
+### Wind power
+
+| Rule | Value |
+| --- | --- |
+| The rotor | Built at an assembly yard: a wheel nine metres across, placed by its hub. It needs the whole 9 x 9 disc clear |
+| The tower | Yours to build. The hub must stand at least 8 m above the ground around it |
+| Clear air | Nothing within four blocks before or behind the disc, except the dynamo and tower directly behind the hub |
+| Wind | About 5.5 m/s in fair weather, 9 in rain and 14 in a storm, freshening and dropping through the day, and a little stronger with height |
+| Output | Follows the cube of the wind: about 2 kW in a fair breeze, up to its rated 10 kW |
+
+Water and wind are drawn on first and burn nothing. A station with only steam sets stops when its bunker is empty.
 
 ## Kilowatts
 
 | Rule | Value |
 | --- | --- |
-| Capacity | 35 kW per generating set, which is what a fifty-horsepower engine can turn |
+| Capacity | Up to 35 kW per dynamo: all of it from a fifty-horsepower steam engine, or as much as its turbine or rotor gives |
 | Coal burned | 2.5 kg per kilowatt-hour: 16 fuel ticks a second for each kilowatt of demand |
 | Cable loss | About two percent per hundred metres: demand at the switchboard is the load times (1 + cable length / 5,000) |
 | Longest run | 1,600 blocks of cable duct from consumer to switchboard |
@@ -85,7 +114,7 @@ No wafer stage, dicing or packaging starts below 95%. Defects show at dicing and
 
 1. Lay a floor of cleanroom panel at least 5 x 5, walls three high, and a ceiling of filter units (a 5 x 5 room needs seven, and a full filter ceiling is simplest).
 2. Fit an iron door. Glass windows are allowed.
-3. Stand the electronics works inside, with the equipment its recipes name within five blocks.
+3. Stand the electronics works inside, with the equipment its recipes name within five blocks. The mask aligner (2 x 2 x 2), the diffusion furnace (three long) and the wire bonder must stand inside the room with it, so leave them floor; the water purifier and vacuum pump may stand outside the wall.
 4. Run cable duct under the floor to the switchboard.
 5. Suit up before entering, shut the door, and wait for cleanliness to reach 100% before starting a lot.
 
