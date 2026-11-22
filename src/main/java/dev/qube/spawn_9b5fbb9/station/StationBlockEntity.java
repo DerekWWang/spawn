@@ -256,7 +256,8 @@ public class StationBlockEntity extends BlockEntity implements WorldlyContainer,
         }
         if (--validateIn <= 0) {
             revalidate(level, pos, state, def);
-            validateIn = isFormed() ? 40 : 20;
+            // A dam is surveyed all round its reservoir, which is a wide look: every ten seconds is often enough.
+            validateIn = "barrier".equals(def.shape()) ? 200 : isFormed() ? 40 : 20;
         }
         if (demandTicks > 0) {
             demandTicks--;
@@ -657,7 +658,7 @@ public class StationBlockEntity extends BlockEntity implements WorldlyContainer,
             lines.add("§cIncomplete: " + formation.problem());
         } else {
             TechTree.Tier t = def.tiers().get(Math.max(0, formation.tier()));
-            String size = "single".equals(def.shape()) || "area".equals(def.shape()) || "shaft".equals(def.shape()) ? ""
+            String size = "single".equals(def.shape()) || "area".equals(def.shape()) || "shaft".equals(def.shape()) || "barrier".equals(def.shape()) ? ""
                     : " (" + t.w() + "x" + t.h() + "x" + t.d() + ")";
             lines.add("§aComplete" + size + (formation.batch() > 1 ? ", runs " + formation.batch() + " batches at once" : ""));
         }

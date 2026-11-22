@@ -10080,35 +10080,33 @@
       "hosts": []
     },
     {
-      "shape": "box",
-      "tiers": [
-        {
-          "w": 9,
-          "h": 6,
-          "d": 2,
-          "batch": 1
-        }
-      ],
-      "casing": "concrete",
+      "shape": "barrier",
       "family": "concrete",
-      "interior": "any",
-      "openTop": false,
-      "chimney": false,
-      "fuelTier": 0,
-      "conditions": [
-        "reservoir_behind"
-      ],
-      "power": "none",
-      "provider": null,
-      "room": false,
-      "ceiling": null,
-      "note": "A concrete wall 9 wide and 6 high holding back open water.",
+      "note": "A sluice gate set against the water of a dam of your own design: at least 4 m of still water held back by a wall that would stand (about half as thick as the depth it holds), with 40 square metres of reservoir behind it.",
       "id": "dam",
       "name": "Dam",
       "kind": "infrastructure",
+      "conditions": [],
+      "power": "none",
+      "fuelTier": 0,
+      "provider": null,
+      "room": false,
+      "ceiling": null,
+      "interior": "any",
+      "openTop": false,
+      "chimney": false,
+      "tiers": [
+        {
+          "w": 1,
+          "h": 1,
+          "d": 1,
+          "batch": 1
+        }
+      ],
       "producer": null,
       "coverage": false,
       "access": null,
+      "casing": null,
       "hosts": []
     },
     {

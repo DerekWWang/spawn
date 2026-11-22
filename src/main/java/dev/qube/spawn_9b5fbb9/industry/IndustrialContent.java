@@ -43,8 +43,21 @@ public final class IndustrialContent {
         "silver","borax","boron_oxide","wafer_oxidised","wafer_diffused","wafer_gated","wafer_contacted");
     /** Plant and equipment blocks. They do nothing alone: a works checks that its site contains them (see Facility). */
     public static final List<String> PLANT=List.of("firebrick","chimney","steam_boiler","stationary_engine","lead_chamber","generator","power_cable","arc_furnace",
-        "electrolytic_cell","vacuum_pump","cleanroom_panel","filter_unit","water_purifier","crystal_puller","diffusion_furnace","lithography_stepper","wire_bonder","distillation_column");
-    public static final Map<String,DeferredBlock<Block>> PLANT_BLOCKS=new LinkedHashMap<>();
+        "electrolytic_cell","vacuum_pump","cleanroom_panel","filter_unit","water_purifier","crystal_puller","diffusion_furnace","lithography_stepper","wire_bonder","distillation_column",
+        // Lifting gear and labour-saving machines: each takes over named posts in a gang (see Crews).
+        "sheerlegs","screw_jacks","chain_hoist","overhead_crane","hydraulic_riveter","roller_table","bottle_machine",
+        // Prime movers that take their power where it is found (see Hydro).
+        "francis_turbine","wind_rotor");
+    /** The room a machine takes: so many wide, high and deep (see MachineBlock). Plant not listed is building material
+     *  (firebrick, chimney brick, lead sheet, cable duct, cleanroom panel) or small enough to stand in one cubic metre. */
+    public static final Map<String,MachineBlock.Size> MACHINE_SIZES=Map.ofEntries(
+        Map.entry("steam_boiler",new MachineBlock.Size(2,2,3,0)),Map.entry("stationary_engine",new MachineBlock.Size(2,2,3,0)),Map.entry("generator",new MachineBlock.Size(2,2,2,0)),
+        Map.entry("arc_furnace",new MachineBlock.Size(3,3,3,0)),Map.entry("distillation_column",new MachineBlock.Size(1,4,1,0)),Map.entry("crystal_puller",new MachineBlock.Size(1,3,1,0)),
+        Map.entry("diffusion_furnace",new MachineBlock.Size(1,1,3,0)),Map.entry("lithography_stepper",new MachineBlock.Size(2,2,2,0)),Map.entry("water_purifier",new MachineBlock.Size(1,2,1,0)),
+        Map.entry("electrolytic_cell",new MachineBlock.Size(1,1,2,0)),Map.entry("hydraulic_riveter",new MachineBlock.Size(1,2,1,0)),Map.entry("roller_table",new MachineBlock.Size(1,1,3,0)),
+        Map.entry("bottle_machine",new MachineBlock.Size(2,2,2,0)),Map.entry("sheerlegs",new MachineBlock.Size(1,3,1,0)),
+        Map.entry("francis_turbine",new MachineBlock.Size(2,2,2,0)),Map.entry("wind_rotor",new MachineBlock.Size(9,9,1,4,true)));
+    public static final Map<String,DeferredBlock<? extends Block>> PLANT_BLOCKS=new LinkedHashMap<>();
     public static final DeferredBlock<Block> ROCK_SALT=SurvivalContent.BLOCKS.registerSimpleBlock("rock_salt",p->p.strength(2.5f).requiresCorrectToolForDrops());
     public static final DeferredBlock<Block> TAR_SAND=SurvivalContent.BLOCKS.registerSimpleBlock("tar_sand",p->p.strength(2).requiresCorrectToolForDrops());
     public static final DeferredBlock<Block> BAUXITE_ORE=SurvivalContent.BLOCKS.registerSimpleBlock("bauxite_ore",p->p.strength(2.5f).requiresCorrectToolForDrops());
@@ -59,7 +72,7 @@ public final class IndustrialContent {
         WORKS_ENTITY=SurvivalContent.BLOCK_ENTITIES.register("works",()->new BlockEntityType<>(WorksEntity::new,new HashSet<>(WORKS.values().stream().map(b->(Block)b.get()).toList())));
         for(String material:MATERIALS)SurvivalContent.MATERIALS.put(material,SurvivalContent.ITEMS.registerSimpleItem(material));
         SurvivalContent.MATERIALS.put("musket",SurvivalContent.ITEMS.registerItem("musket",MusketItem::new,p->p.stacksTo(1).durability(240)));
-        for(String plant:PLANT){var block=SurvivalContent.BLOCKS.registerSimpleBlock(plant,q->q.strength(3));PLANT_BLOCKS.put(plant,block);SurvivalContent.MATERIALS.put(plant,SurvivalContent.ITEMS.registerSimpleBlockItem(block));}
+        for(String plant:PLANT){MachineBlock.Size size=MACHINE_SIZES.get(plant);DeferredBlock<? extends Block> block=size==null?SurvivalContent.BLOCKS.registerSimpleBlock(plant,q->q.strength(3)):SurvivalContent.BLOCKS.registerBlock(plant,q->new MachineBlock(q,size),q->size.spoked()?q.strength(3).pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE).noOcclusion().forceSolidOn():q.strength(3).pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE));PLANT_BLOCKS.put(plant,block);SurvivalContent.MATERIALS.put(plant,SurvivalContent.ITEMS.registerSimpleBlockItem(block));}
         SurvivalContent.MATERIALS.put("cleanroom_suit",SurvivalContent.ITEMS.registerSimpleItem("cleanroom_suit",q->q.stacksTo(1).equippable(net.minecraft.world.entity.EquipmentSlot.CHEST)));
         for(var block:List.of(GALENA_ORE,PYRITE_ORE,COMPUTER,SERVER,ROCK_SALT,FLUORITE_ORE,TAR_SAND,BAUXITE_ORE,WOLFRAMITE_ORE,BORAX_ORE))SurvivalContent.MATERIALS.put(block.getId().getPath(),SurvivalContent.ITEMS.registerSimpleBlockItem(block));
         // Deployment tokens for administrators and tests; survival vehicles leave an assembly yard as entities.

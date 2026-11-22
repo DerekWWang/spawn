@@ -55,6 +55,7 @@ public final class StructureValidator {
             case "single" -> new Formation(true, 0, 1, new AABB(origin), null, "", origin);
             case "area" -> area(level, origin, def);
             case "shaft" -> shaft(level, origin, def);
+            case "barrier" -> barrier(level, origin);
             default -> boxes(level, origin, facing, def);
         };
     }
@@ -312,6 +313,43 @@ public final class StructureValidator {
     }
 
     // ------------------------------------------------------------------ areas and shafts
+
+    /** Least depth of water a dam must hold, and least surface of reservoir behind it. */
+    public static final int DAM_DEPTH = 4;
+    public static final int DAM_RESERVOIR = 40;
+
+    /**
+     * A dam has no plan. The sluice gate is set against the still water of whatever the builder has raised, and the
+     * wall is judged as any water barrier is: by the depth it holds and whether it would stand.
+     */
+    private static Formation barrier(Level level, BlockPos origin) {
+        AABB bounds = new AABB(origin).inflate(16, 8, 16);
+        if (!(level instanceof net.minecraft.server.level.ServerLevel server)) {
+            return new Formation(false, -1, 0, bounds, null, "Not checked yet", origin);
+        }
+        java.util.List<BlockPos> beside = new java.util.ArrayList<>();
+        for (Direction d : Direction.values()) {
+            beside.add(origin.relative(d));
+        }
+        var reservoir = dev.qube.spawn_9b5fbb9.industry.Hydro.reservoir(server, origin, beside);
+        if (reservoir.water().isEmpty()) {
+            return new Formation(false, -1, 0, bounds, null, "the sluice gate must be set against the still water the dam holds back", origin);
+        }
+        if (reservoir.area() < DAM_RESERVOIR) {
+            return new Formation(false, -1, 0, bounds, null, "the reservoir is only " + reservoir.area() + " square metres at its surface (a dam needs " + DAM_RESERVOIR + ")", origin);
+        }
+        // The wall is judged all the way round this water, and only where it stands free: the depth that counts is
+        // what a wall holds above open ground on its far side, so a lined pond or a faced bank is not a dam.
+        var dam = dev.qube.spawn_9b5fbb9.industry.Hydro.dam(server, origin, reservoir);
+        if (dam.fault() != null) {
+            return new Formation(false, -1, 0, bounds, null, dam.fault(), origin);
+        }
+        if (dam.depth() < DAM_DEPTH) {
+            return new Formation(false, -1, 0, bounds, null, "the wall holds back only " + dam.depth() + " m of water above the ground below it (a dam needs " + DAM_DEPTH
+                    + "): raise it, or build where the valley is deeper", origin);
+        }
+        return new Formation(true, 0, 1, bounds, null, "", new BlockPos(origin.getX(), reservoir.surface(), origin.getZ()));
+    }
 
     private static Formation area(Level level, BlockPos origin, TechTree.StationDef def) {
         TechTree.Area a = def.area();

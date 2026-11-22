@@ -59,8 +59,14 @@ sleep do not satisfy the quota.
 ## First-day progression
 
 1. Find sparse stone debris near rocky ground, fallen sticks near woodland, and
-   species-specific plant stands. Gather flax, then hand-process it into plant
-   fiber before twisting cordage. Each stand supplies its own produce and seeds.
+   species-specific plant stands. Gathering is a pick-up: click a stone, a stick
+   or a plant and it is in your pack at once, with no timer. The standing country
+   gives too: an empty hand on leaves breaks off two sticks, grass and fern give
+   a hank of plant fibre (tall grass, large fern and vines two), a dead bush two
+   sticks, and a log peeled with an axe two of bast fibre (once: a peeled log
+   has no more). Gather flax, then
+   hand-process it into plant fiber before twisting cordage. Each stand supplies
+   its own produce and seeds.
 2. Knap stone edges and bind tools with plant-fiber cordage. Make a hoe and sow
    suitable seeds on moist prepared soil. Rice also needs adjacent paddy water.
 3. Build a metal-free kiln and campfire from natural materials. Sticks/logs supply
@@ -464,18 +470,52 @@ barrel 300, a steam engine 1,500, a locomotive 12,000, a computer 4,000 and a
 server 30,000. Hands share the work up to the job's crew. `industryTimeScale`
 in the server config scales all of it for servers that want a shorter road.
 
-**Heavy work takes a gang.** A blast furnace is charged, tapped and cast by
-several hands at once, so one man alone does none of it however long he stays.
-Each heavy job has a least crew: two for crucible steel, puddling, glass and a
-wagon, three for rolling plate or a 400 kg bronze pour, four for a riveted
-boiler, a rail mill, a steam engine or mounting a gun, five for a Bessemer blow
-or a charcoal blast furnace, six for a coke furnace or gun founding, and ten for
-a locomotive (up to twenty). Until the gang is whole no charge goes in and
-nobody's hours count, and `status` says the works is short-handed. The gang
-needs one hand at the job's skill to lead it; the rest may be labourers of any
-skill, who work at their own rate and learn as they go. Labourers alone do
-nothing, and the last place is kept for a leader. A job one man does alone still
-wants a man who knows it.
+**Every hand has a reason.** A heavy job names its posts, the places that must
+be filled at the same moment: a blast furnace's founder at the hearth, filler at
+the top and gutterman at the pig beds; a Bessemer pit's blower, vesselman, cupola
+man and ladleman; a riveting gang's riveter, second riveter, holder-up and
+heater. The first post leads and needs the recipe's skill; the others may be
+labourers. The heaviest piece the job handles whole sets a lifting crew: a man
+lifts a hundredweight (50 kg) and four can grip one piece; rope tackle from a
+roof beam gives 100 kg to each hand on the fall and one to guide; beyond that
+come sheerlegs (three hands, five tonnes), screw jacks (four, forty tonnes), a
+chain hoist (one, a tonne) and a powered overhead crane (a driver and a slinger,
+twenty tonnes), and a full ladle goes only on chain gear. The job wants the
+larger of its posts and its lift. Machines take over posts: a powered hydraulic
+riveter, with a crane to hang the shell, takes the second riveter and the
+holder-up; a roller table the catcher and the draggers; a bottle machine the
+gatherer, mould boy and taker-in. Until the gang is whole nothing is committed
+and nobody's hours count, and `status` names the posts, the lift and what the
+machines do. Nobody gives more than twelve hours of works labour without eight
+hours' rest away from it, and a
+fire that cannot stop is lost if left (a charcoal furnace in twelve hours, coke
+in eight, glass in six, an arc furnace in a day), so it needs a relief gang or,
+for a blast furnace, banking: `/survival works bank` puts twelve sacks of fuel
+on the hearth, stands the gang down and holds it two weeks, and blowing in
+again takes six hours of the gang's work once hands are put back on it.
+
+**Structures are built; machines are placed.** A dam, a furnace stack, a lead
+chamber, a chimney, a shed and a cleanroom are not blocks: they are built of
+ordinary blocks to the builder's own design, and the game judges what stands
+there. A furnace is a hollow shaft one to five blocks across on a whole
+firebrick hearth, lined with firebrick all round for so many courses (two for a
+melting furnace, three for a blast furnace). A lead chamber is an empty space sealed on every side with lead
+sheet, counted by the cubic metres inside it. A dam is whatever holds still
+water above open ground: a gravity wall of stone, brick, concrete or driven
+timber, about half as thick as the depth it holds, or it would give way. A bank
+faced with brick is only a bank, and glass, wool or earth hold nothing. Only machinery with moving parts is placed, and it
+takes the room it really fills: an engine or a boiler is two wide, two high and
+three deep, a dynamo and a mask aligner two each way, an arc furnace three each
+way, and it cannot be set down where that room is not clear. A water turbine is
+set into the foot of a dam with the reservoir against its intake and a
+tailrace at its foot that runs out under the open sky, and gives 9.81 x flow x head x 0.8 kilowatts, where a
+river gives three cubic metres a second (to a pool of at least forty square
+metres lying in it) and every square metre of reservoir 0.005 more; turbines on
+one reservoir share its flow, and one generating set feeds one switchboard. A wind rotor nine metres across stands at the head of a tower at
+least eight metres above the ground around, in clear air, and gives by the cube
+of the wind: about two kilowatts in a fair breeze and its rated ten in a storm.
+A power station's dynamos take any of them: steam burns coal, water and wind
+burn nothing, and a dynamo may stand anywhere along the cable duct.
 
 **Mass is conserved.** A six-pounder barrel is 400 kg of bronze, a bombard
 1.5 tonnes of wrought iron, a boiler 1.2 tonnes of plate, a locomotive 14

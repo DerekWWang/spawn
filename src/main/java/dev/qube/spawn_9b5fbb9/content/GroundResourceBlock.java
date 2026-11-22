@@ -32,43 +32,44 @@ public class GroundResourceBlock extends Block {
         return InteractionResult.SUCCESS;
     }
     public SurvivalApi.ActionResult gather(LivingEntity actor,BlockPos pos){return WorldActions.start(actor,"gather",pos);}
-    /** Only the timed server job may commit; no caller-provided inventory or Player proxy. */
-    public boolean completeGather(LivingEntity actor,BlockPos pos){
-        if(!WorldActions.completing(actor)||!(actor.level() instanceof ServerLevel level)||!actor.isAlive()||actor.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos))>16||!level.getBlockState(pos).is(this)||!harvestable(actor))return false;
+    /** What a hand takes from this patch: picked up at once and put in the gatherer's pack (see {@link Forage}). Only the
+     *  server's own gather may commit; no caller-provided inventory or Player proxy. */
+    public java.util.List<ItemStack> completeGather(LivingEntity actor,BlockPos pos){
+        var got=new java.util.ArrayList<ItemStack>();
+        if(!WorldActions.completing(actor)||!(actor.level() instanceof ServerLevel level)||!actor.isAlive()||actor.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos))>16||!level.getBlockState(pos).is(this)||!harvestable(actor))return got;
             switch(resource){
-                case "wild"->drop(level,pos,"plant_fiber",2);
-                case "loose_stone"->drop(level,pos,"loose_stone",3);
-                case "fallen_sticks"->Block.popResource(level,pos,new ItemStack(Items.STICK,2));
-                case "wild_flax"->{drop(level,pos,"flax_fiber",2);drop(level,pos,"flax_seeds",2);}
-                case "wild_yarrow"->{drop(level,pos,"yarrow_leaves",2);drop(level,pos,"yarrow_seeds",2);}
-                case "wild_bramble"->{drop(level,pos,"blackberries",3);drop(level,pos,"bramble_seeds",1);}
-                case "wild_rice"->{drop(level,pos,"rice_grain",2);drop(level,pos,"rice_seeds",2);}
-                case "wild_maize"->{drop(level,pos,"maize",1);drop(level,pos,"maize_seeds",2);}
-                case "wild_wheat"->{Block.popResource(level,pos,new ItemStack(Items.WHEAT));Block.popResource(level,pos,new ItemStack(Items.WHEAT_SEEDS,2));}
+                case "wild"->got.add(new ItemStack(SurvivalContent.item("plant_fiber"),2));
+                case "loose_stone"->got.add(new ItemStack(SurvivalContent.item("loose_stone"),3));
+                case "fallen_sticks"->got.add(new ItemStack(Items.STICK,4));
+                case "wild_flax"->{got.add(new ItemStack(SurvivalContent.item("flax_fiber"),2));got.add(new ItemStack(SurvivalContent.item("flax_seeds"),2));}
+                case "wild_yarrow"->{got.add(new ItemStack(SurvivalContent.item("yarrow_leaves"),2));got.add(new ItemStack(SurvivalContent.item("yarrow_seeds"),2));}
+                case "wild_bramble"->{got.add(new ItemStack(SurvivalContent.item("blackberries"),3));got.add(new ItemStack(SurvivalContent.item("bramble_seeds"),1));}
+                case "wild_rice"->{got.add(new ItemStack(SurvivalContent.item("rice_grain"),2));got.add(new ItemStack(SurvivalContent.item("rice_seeds"),2));}
+                case "wild_maize"->{got.add(new ItemStack(SurvivalContent.item("maize"),1));got.add(new ItemStack(SurvivalContent.item("maize_seeds"),2));}
+                case "wild_wheat"->{got.add(new ItemStack(Items.WHEAT));got.add(new ItemStack(Items.WHEAT_SEEDS,2));}
                 // A strandline gives a handful of shells; a bank of dye whelks rather more; a pearl is one find.
-                case "seashells"->drop(level,pos,"seashell",3);
-                case "murex_shells"->drop(level,pos,"murex",4);
-                case "pearl_oysters"->{drop(level,pos,"pearl",1);drop(level,pos,"seashell",2);}
-                case "wild_woad"->drop(level,pos,"woad_leaves",4);
-                case "wild_indigo"->drop(level,pos,"indigo_leaves",4);
-                case "wild_madder"->drop(level,pos,"madder_root",2);
-                case "wild_weld"->drop(level,pos,"weld",3);
-                case "wild_meadowsweet"->drop(level,pos,"meadowsweet",2);
-                case "wild_sphagnum"->drop(level,pos,"sphagnum",3);
-                case "wild_cinchona"->drop(level,pos,"cinchona_bark",2);
-                case "wild_garlic"->drop(level,pos,"ramsons",3);
-                case "wild_peas"->{drop(level,pos,"peas",2);drop(level,pos,"pea_seeds",1);}
-                case "wild_coffee"->drop(level,pos,"coffee_cherries",3);
-                case "wild_tea"->{drop(level,pos,"tea_leaves",3);drop(level,pos,"tea_seeds",1);}
-                case "wild_carrot"->Block.popResource(level,pos,new ItemStack(Items.CARROT,2));
-                case "wild_potato"->Block.popResource(level,pos,new ItemStack(Items.POTATO,2));
-                case "wild_beetroot"->{Block.popResource(level,pos,new ItemStack(Items.BEETROOT));Block.popResource(level,pos,new ItemStack(Items.BEETROOT_SEEDS,2));}
-                case "wild_pumpkin"->Block.popResource(level,pos,new ItemStack(Items.PUMPKIN_SEEDS,2));
-                case "wild_melon"->{Block.popResource(level,pos,new ItemStack(Items.MELON_SLICE,2));Block.popResource(level,pos,new ItemStack(Items.MELON_SEEDS));}
-                default->{return false;}
+                case "seashells"->got.add(new ItemStack(SurvivalContent.item("seashell"),3));
+                case "murex_shells"->got.add(new ItemStack(SurvivalContent.item("murex"),4));
+                case "pearl_oysters"->{got.add(new ItemStack(SurvivalContent.item("pearl"),1));got.add(new ItemStack(SurvivalContent.item("seashell"),2));}
+                case "wild_woad"->got.add(new ItemStack(SurvivalContent.item("woad_leaves"),4));
+                case "wild_indigo"->got.add(new ItemStack(SurvivalContent.item("indigo_leaves"),4));
+                case "wild_madder"->got.add(new ItemStack(SurvivalContent.item("madder_root"),2));
+                case "wild_weld"->got.add(new ItemStack(SurvivalContent.item("weld"),3));
+                case "wild_meadowsweet"->got.add(new ItemStack(SurvivalContent.item("meadowsweet"),2));
+                case "wild_sphagnum"->got.add(new ItemStack(SurvivalContent.item("sphagnum"),3));
+                case "wild_cinchona"->got.add(new ItemStack(SurvivalContent.item("cinchona_bark"),2));
+                case "wild_garlic"->got.add(new ItemStack(SurvivalContent.item("ramsons"),3));
+                case "wild_peas"->{got.add(new ItemStack(SurvivalContent.item("peas"),2));got.add(new ItemStack(SurvivalContent.item("pea_seeds"),1));}
+                case "wild_coffee"->got.add(new ItemStack(SurvivalContent.item("coffee_cherries"),3));
+                case "wild_tea"->{got.add(new ItemStack(SurvivalContent.item("tea_leaves"),3));got.add(new ItemStack(SurvivalContent.item("tea_seeds"),1));}
+                case "wild_carrot"->got.add(new ItemStack(Items.CARROT,2));
+                case "wild_potato"->got.add(new ItemStack(Items.POTATO,2));
+                case "wild_beetroot"->{got.add(new ItemStack(Items.BEETROOT));got.add(new ItemStack(Items.BEETROOT_SEEDS,2));}
+                case "wild_pumpkin"->got.add(new ItemStack(Items.PUMPKIN_SEEDS,2));
+                case "wild_melon"->{got.add(new ItemStack(Items.MELON_SLICE,2));got.add(new ItemStack(Items.MELON_SEEDS));}
+                default->{return got;}
             }
             level.removeBlock(pos,false);
-        return true;
+        return got;
     }
-    private static void drop(ServerLevel level,BlockPos pos,String id,int count){Block.popResource(level,pos,new ItemStack(SurvivalContent.item(id),count));}
 }

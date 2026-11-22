@@ -32,6 +32,14 @@ public class WorksEntity extends BlockEntity {
     public int shortHanded;
     /** True when a gang is at the job with nobody among it qualified to lead the work. */
     public boolean unled;
+    /** Hands at the works who have done their twelve hours today, at the last look. */
+    public int spent;
+    /** Who the job needs at once as the site stands, read with the site. */
+    public Crews.Need need;
+    /** When the gang last worked (calendar), and how often a fire that cannot stop has been let go and chilled. */
+    public long lastWorked,chills;
+    /** When a blast furnace was banked (calendar; 0 when in blast), and until when it is blowing in again after it. */
+    public long bankedAt,blowIn;
     private final Map<String,Long> activeTicks=new HashMap<>();
     public String recipe="";
     public boolean active;
@@ -39,9 +47,13 @@ public class WorksEntity extends BlockEntity {
     public long fuel,last,batches;
     // Site state (see Facility): unmet requirements for the selected recipe, cleanroom condition, and a power station's load.
     public List<String> site=List.of(),cleanFaults=List.of();
+    /** The cells of the clean room the works stands in, as last surveyed. */
+    public java.util.Set<BlockPos> cleanInside=java.util.Set.of();
     public double cleanliness;
     public long siteAt=Long.MIN_VALUE/2,loadStamp;
     public int loadUsed;
+    /** What the power station's generating sets can give, surveyed every five seconds (see Facility.supply). */
+    public Facility.Supply supply;public long supplyAt;
     public WorksEntity(BlockPos pos,BlockState state){super(IndustrialContent.WORKS_ENTITY.get(),pos,state);}
     public String station(){return BuiltInRegistries.BLOCK.getKey(getBlockState().getBlock()).getPath();}
     public boolean usesFuel(){String station=station();return station.equals("foundry")||station.equals("chemical_works")||station.equals("machine_shop")||station.equals("power_station");}
@@ -50,8 +62,9 @@ public class WorksEntity extends BlockEntity {
     /** The site as it stands, read without running it: looking at a works neither cleans its room nor burns the station's coal. */
     public void inspect(ServerLevel level,Industry.Recipe r){read(level,r,false);}
     private void read(ServerLevel level,Industry.Recipe r,boolean step){
+        need=r.attended()?Crews.need(level,worldPosition,recipe,r):null;
         if(r.needs().contains("cleanroom")){
-            var room=Facility.cleanroom(level,worldPosition);cleanFaults=List.copyOf(room.faults());
+            var room=Facility.cleanroom(level,worldPosition);cleanFaults=List.copyOf(room.faults());cleanInside=room.inside();
             if(!cleanFaults.isEmpty())cleanliness=0;
             else if(!step){}
             else if(!Facility.draw(level,worldPosition,3+(room.filters()+1)/2,5))cleanliness=Math.max(0,cleanliness-10);
@@ -70,8 +83,13 @@ public class WorksEntity extends BlockEntity {
         if(level.getGameTime()%100==0){long before=Ledger.count(works.stock,Ledger.SPOILED)+Ledger.count(works.products,Ledger.SPOILED);Ledger.settle(works.stock,level);Ledger.settle(works.products,level);if(Ledger.count(works.stock,Ledger.SPOILED)+Ledger.count(works.products,Ledger.SPOILED)!=before)works.setChanged();}
         // Yard hands carry finished goods off the floor to the stores whenever there is room, working or not.
         if(level.getGameTime()%100==0){Yard.clear(level,works);if(Magazines.powder(works.stock)+Magazines.powder(works.products)>0)Magazines.note(level,pos);}
-        works.advance(level,SurvivalApi.calendar(level));
+        long calendar=SurvivalApi.calendar(level);
+        // Unloaded, the works and its gang stood frozen together while the calendar ran on: the hours it was away are
+        // not hours the hearth was left untended. A banked furnace is different: it was left on purpose, and time tells.
+        if(!works.woken){works.woken=true;if(works.last>0&&works.lastWorked>0&&works.bankedAt==0&&calendar-works.last>200)works.lastWorked+=calendar-works.last;}
+        works.advance(level,calendar);
     }
+    private boolean woken;
     private boolean begin(ServerLevel level,Industry.Recipe r){
         // The charge is brought from the yard's stores as it is wanted; the works itself holds only this one and the next.
         if(!Yard.fill(level,this,r))return false;
@@ -83,12 +101,15 @@ public class WorksEntity extends BlockEntity {
         if(r==null||!r.station().equals(station()))return;
         long ticks=Industry.ticks(r);
         if(level.getGameTime()-siteAt>=100)survey(level,r);
+        // A furnace in blast or a glass furnace at heat let go too long chills, and the charge sets solid in the hearth.
+        var fire=Crews.gang(recipe);
+        if(active&&r.attended()&&fire.continuous()&&lastWorked>0&&(bankedAt>0?now-bankedAt>Crews.BANK_HOLD:now-lastWorked>fire.chill())){active=false;progress=0;chills++;lastWorked=0;bankedAt=0;activeTicks.clear();setChanged();}
         if(!site.isEmpty())return;
         // A mill holding its charge is a mill full of powder in the making, whether or not anyone is at it.
         if(station().equals("powder_mill")&&(active||Ledger.has(stock,r.inputs()))&&nakedFlame(level)){explode(level);return;}
         var hands=new ArrayList<LivingEntity>();
         if(r.attended()){
-            int leaders=0;
+            int leaders=0,spentNow=0;boolean gang=Crews.gangJob(recipe,r);
             for(var iterator=workers.iterator();iterator.hasNext();){
                 String id=iterator.next();LivingEntity actor=null;
                 try{if(level.getEntity(UUID.fromString(id)) instanceof LivingEntity living)actor=living;}catch(IllegalArgumentException malformed){iterator.remove();continue;}
@@ -99,7 +120,13 @@ public class WorksEntity extends BlockEntity {
                 if(body.manipulation()<.1||body.mental()<=.05)continue;
                 // A man alone at a job must know it; a gang is led by one who does, and the rest may be labourers.
                 boolean qualified=r.skill()==null||body.skills.level(r.skill())>=r.minimumSkill();
-                if(!qualified&&r.minWorkers()<=1)continue;
+                if(!qualified&&!gang)continue;
+                // Twelve hours of works labour is a day's work; the rest of the day is for food and sleep.
+                var data=actor.getPersistentData();
+                // The count starts again only after a rest away from the works, not at midnight: a shift begun at noon
+                // does not turn into a second one twelve hours later.
+                if(now-data.getLongOr("survivalShiftAt",Long.MIN_VALUE/2)>=Crews.REST)data.putLong("survivalShiftTicks",0);
+                if(data.getLongOr("survivalShiftTicks",0)>=Crews.SHIFT){spentNow++;continue;}
                 // One pair of hands: the shared manual-labour gate also serves forges, looms and field work.
                 if(LaborGuard.worldBusy(actor)||LaborGuard.gridBusy(actor)||LaborGuard.forgeBusy(actor))continue;
                 if(level.getGameTime()-actor.getPersistentData().getLongOr("survivalManualWorkAt",Long.MIN_VALUE/2)<20)continue;
@@ -108,12 +135,16 @@ public class WorksEntity extends BlockEntity {
             // Those who know the work take the places first.
             if(hands.size()>r.maxWorkers())hands.subList(r.maxWorkers(),hands.size()).clear();
             leaders=Math.min(leaders,hands.size());
-            // A gang job is done by the gang together or not at all: no charge goes in, and nobody's hours count, until it is whole and led.
-            int shortNow=hands.size()<r.minWorkers()?hands.size():0;boolean unledNow=!hands.isEmpty()&&leaders==0;
-            if(shortNow!=shortHanded||unledNow!=unled){shortHanded=shortNow;unled=unledNow;setChanged();}
-            if(hands.isEmpty()||hands.size()<r.minWorkers()||leaders==0)return;
-        }else if(shortHanded!=0||unled){shortHanded=0;unled=false;setChanged();}
-        if(!active&&!begin(level,r))return;
+            // A gang job is done by the gang together or not at all: no charge goes in, and nobody's hours count, until every
+            // post is filled (or its machine stands ready), the heaviest piece can be lifted, and one who knows the work leads.
+            int wanted=need==null?1:need.hands();
+            int shortNow=hands.size()<wanted?hands.size():0;boolean unledNow=!hands.isEmpty()&&leaders==0;
+            if(shortNow!=shortHanded||unledNow!=unled||spentNow!=spent){shortHanded=shortNow;unled=unledNow;spent=spentNow;setChanged();}
+            if(hands.isEmpty()||hands.size()<wanted||leaders==0)return;
+        }else if(shortHanded!=0||unled||spent!=0){shortHanded=0;unled=false;spent=0;setChanged();}
+        // A new campaign starts its own clock: the days since the last one ended are not a chill.
+        if(!active){if(!begin(level,r))return;lastWorked=now;}
+        if(lastWorked==0)lastWorked=now;
         setChanged();
         double work;
         if(r.attended()){
@@ -124,21 +155,25 @@ public class WorksEntity extends BlockEntity {
             if(r.burnsFuel()&&level.getGameTime()%100==0)Yard.stoke(level,this,fuelLimit()/4);
             if(r.burnsFuel()&&fuel<burn)return;
             // Energy follows the work actually done, so a batch costs the same kilowatt-hours however many hands are on it.
-            if(r.electric()&&!Facility.draw(level,worldPosition,r.load(),work/(20d*Math.max(1,r.maxWorkers())))){site=List.of("the power station cannot carry this load (each generator gives "+Facility.GENERATOR_KW+" kW before cable loss; this job draws "+r.load()+" kW)");siteAt=level.getGameTime();return;}
+            if(r.electric()&&!Facility.draw(level,worldPosition,r.load(),work/(20d*Math.max(1,r.maxWorkers())))){site=List.of("the power station cannot carry this load (a dynamo gives up to "+Facility.GENERATOR_KW+" kW before cable loss, if its engine, turbine or rotor gives as much; this job draws "+r.load()+" kW)");siteAt=level.getGameTime();return;}
             if(r.burnsFuel())fuel-=burn;
             // The second is charged to the hands only now that it was worked: a cold hearth or a dead main used to
             // cost them the hunger and credit them the hours all the same, and the hours were paid in skill.
             for(LivingEntity actor:hands){
-                LaborGuard.worked(actor);var body=SurvivalApi.state(actor);body.hunger=Math.max(0,body.hunger-20*.0005);SurvivalApi.save(actor,body);SurvivalApi.syncFood(actor,body);
+                LaborGuard.worked(actor);var data=actor.getPersistentData();data.putLong("survivalShiftTicks",data.getLongOr("survivalShiftTicks",0)+20);data.putLong("survivalShiftAt",now);var body=SurvivalApi.state(actor);body.hunger=Math.max(0,body.hunger-20*.0005);SurvivalApi.save(actor,body);SurvivalApi.syncFood(actor,body);
                 activeTicks.merge(actor.getUUID().toString(),20L,Long::sum);
             }
+            lastWorked=now;
+            // Back from banking: the hearth must be blown in again before it makes iron.
+            if(bankedAt>0){bankedAt=0;blowIn=Crews.BLOW_IN;}
         }else{
             work=Math.min(dt,64L*ticks);
             if(r.burnsFuel()&&level.getGameTime()%100==0)Yard.stoke(level,this,fuelLimit()/4);
             if(r.burnsFuel()){work=Math.min(work,fuel);fuel-=(long)work;}
             if(work<=0)return;
         }
-        progress+=work;
+        // Blowing in is six hours of the gang's work, not six hours on the clock.
+        if(blowIn>0)blowIn=Math.max(0,blowIn-20);else progress+=work;
         // Working, it smokes: those who breathe it near the works take it in.
         if(level.getGameTime()%100==0)Fumes.emit(level,this,5);
         for(int guard=0;active&&progress>=ticks&&guard<64;guard++){
@@ -223,7 +258,7 @@ public class WorksEntity extends BlockEntity {
         Ledger.load(stock,in.read("stock",CompoundTag.CODEC).orElse(new CompoundTag()));Ledger.load(products,in.read("products",CompoundTag.CODEC).orElse(new CompoundTag()));
         // Vehicle tokens are not items; restore them explicitly.
         var pending=in.read("vehicles",CompoundTag.CODEC).orElse(new CompoundTag());for(String key:pending.keySet())if(pending.getLongOr(key,0)>0)products.put("vehicle:"+key,pending.getLongOr(key,0));
-        recipe=in.getStringOr("recipe","");active=in.getBooleanOr("active",false);progress=in.getDoubleOr("progress",0);fuel=Math.clamp(in.getLongOr("fuel",0),0L,64_000_000L);last=in.getLongOr("last",0);batches=in.getLongOr("batches",0);cleanliness=Math.clamp(in.getDoubleOr("cleanliness",0),0d,100d);
+        recipe=in.getStringOr("recipe","");active=in.getBooleanOr("active",false);progress=in.getDoubleOr("progress",0);fuel=Math.clamp(in.getLongOr("fuel",0),0L,64_000_000L);last=in.getLongOr("last",0);batches=in.getLongOr("batches",0);cleanliness=Math.clamp(in.getDoubleOr("cleanliness",0),0d,100d);lastWorked=in.getLongOr("lastWorked",0);chills=in.getLongOr("chills",0);bankedAt=in.getLongOr("bankedAt",0);blowIn=in.getLongOr("blowIn",0);
         workers.clear();for(String id:in.getStringOr("workers","").split(","))if(!id.isBlank())workers.add(id);
         activeTicks.clear();var ticks=in.read("activeTicks",CompoundTag.CODEC).orElse(new CompoundTag());for(String key:ticks.keySet())activeTicks.put(key,Math.clamp(ticks.getLongOr(key,0),0L,2000000000L));
     }
@@ -232,7 +267,7 @@ public class WorksEntity extends BlockEntity {
         var items=Ledger.save(products);var vehicles=new CompoundTag();
         products.forEach((id,count)->{if(id.startsWith("vehicle:")){vehicles.putLong(id.substring(8),count);items.remove(id);}});
         out.store("stock",CompoundTag.CODEC,Ledger.save(stock));out.store("products",CompoundTag.CODEC,items);out.store("vehicles",CompoundTag.CODEC,vehicles);
-        out.putString("recipe",recipe);out.putBoolean("active",active);out.putDouble("progress",progress);out.putLong("fuel",fuel);out.putLong("last",last);out.putLong("batches",batches);out.putDouble("cleanliness",cleanliness);
+        out.putString("recipe",recipe);out.putBoolean("active",active);out.putDouble("progress",progress);out.putLong("fuel",fuel);out.putLong("last",last);out.putLong("batches",batches);out.putDouble("cleanliness",cleanliness);out.putLong("lastWorked",lastWorked);out.putLong("chills",chills);out.putLong("bankedAt",bankedAt);out.putLong("blowIn",blowIn);
         out.putString("workers",String.join(",",workers));
         var ticks=new CompoundTag();activeTicks.forEach(ticks::putLong);out.store("activeTicks",CompoundTag.CODEC,ticks);
     }

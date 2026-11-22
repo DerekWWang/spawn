@@ -1014,50 +1014,205 @@ def _noise_tile(base, seed, spread=0.12):
     return img
 
 
-def stone_tile(seed, base=(125, 125, 125)):
-    return _noise_tile(base, seed, 0.14)
+# Block faces are drawn in a few flat shades laid in patches, the way a hand would, not as per-pixel noise:
+# noise at sixteen pixels reads as static, and every block made that way looks like every other.
+
+def _ramp(base):
+    import pixel
+    return pixel.ramp(base)
 
 
-def ore_block(path, host_base, speck, seed):
-    img = _noise_tile(host_base, seed, 0.14)
+def _patches(base, seed, cell=4, levels=(1, 2, 2, 2, 3), streak=0.0):
+    """A tile of soft blotches: value noise on a coarse lattice, wrapped so the tile repeats, cut into flat shades.
+    streak > 0 stretches the blotches sideways, as bedding does in slate."""
+    R = _ramp(base)
+    rnd = random.Random(seed)
+    n = 16 // cell
+    lattice = [[rnd.random() for _ in range(n)] for _ in range(n)]
+    img = Image.new("RGBA", (16, 16))
     px = img.load()
+    for y in range(16):
+        for x in range(16):
+            fx, fy = x / cell * (1 - streak * 0.5), y / cell
+            x0, y0 = int(fx) % n, int(fy) % n
+            tx, ty = fx - int(fx), fy - int(fy)
+            tx, ty = tx * tx * (3 - 2 * tx), ty * ty * (3 - 2 * ty)
+            v = (lattice[y0][x0] * (1 - tx) + lattice[y0][(x0 + 1) % n] * tx) * (1 - ty) \
+                + (lattice[(y0 + 1) % n][x0] * (1 - tx) + lattice[(y0 + 1) % n][(x0 + 1) % n] * tx) * ty
+            px[x, y] = (*R[levels[min(len(levels) - 1, int(v * len(levels)))]], 255)
+    return img, R
+
+
+def stone_tile(seed, base=(125, 125, 125)):
+    img, R = _patches(base, seed)
+    px = img.load()
+    rnd = random.Random(seed * 5 + 1)
+    for _ in range(2):  # a couple of hairline cracks running down across the face
+        x, y, lean = rnd.randint(2, 12), rnd.randint(1, 10), rnd.choice((-1, 1))
+        for i in range(rnd.randint(3, 4)):
+            px[(x + (i // 2) * lean) % 16, (y + i) % 16] = (*R[0], 255)
+    return img
+
+
+def _host(kind, seed):
+    if kind == "deepslate":
+        return _patches((78, 78, 86), seed, levels=(1, 2, 2, 3), streak=1.0)
+    if kind == "sand":
+        img, R = _patches((219, 207, 163), seed, cell=8, levels=(2, 2, 3))
+        px = img.load()
+        rnd = random.Random(seed * 3 + 2)
+        for _ in range(7):
+            px[rnd.randint(0, 15), rnd.randint(0, 15)] = (*R[1], 255)
+        return img, R
+    if kind == "dirt":
+        img, R = _patches((121, 89, 60), seed, levels=(1, 2, 2, 3))
+        px = img.load()
+        rnd = random.Random(seed * 3 + 2)
+        for _ in range(4):  # pebbles
+            x, y = rnd.randint(1, 13), rnd.randint(1, 13)
+            px[x, y] = (*R[3], 255)
+            px[x + 1, y] = (*R[1], 255)
+        return img, R
+    return _patches((125, 125, 125) if kind == "stone" else kind, seed)
+
+
+# Where the mineral shows on an ore face: six grains, laid out so no two touch and none sits on the tile edge.
+_GRAINS = [
+    [(2, 2), (9, 1), (5, 6), (12, 6), (2, 11), (9, 12)],
+    [(1, 4), (6, 1), (11, 3), (4, 9), (10, 9), (7, 13)],
+    [(3, 1), (11, 2), (1, 7), (7, 6), (12, 11), (4, 12)],
+    [(5, 2), (12, 4), (2, 6), (8, 8), (3, 12), (11, 13)],
+]
+_GRAIN_SHAPES = [
+    ["hb.", "bbs", ".ss"],
+    ["hbb", "bss"],
+    ["hb", "bb", "bs"],
+    [".hb", "hbs", "bs."],
+    ["hbb.", ".bss"],
+]
+
+
+def ore_block(path, host, speck, seed):
+    """An ore face: the host rock in patches, and grains of the mineral set into it, each lit on its upper left,
+    shaded on its lower right and sunk a pixel into the rock."""
+    img, H = _host(host if isinstance(host, str) else tuple(host), seed)
+    px = img.load()
+    S = _ramp(speck)
+    key = {"h": S[4], "b": S[2], "s": S[1]}
     rnd = random.Random(seed * 7 + 3)
-    for _ in range(6):
-        cx, cy = rnd.randint(2, 13), rnd.randint(2, 13)
-        for dx, dy in [(0, 0), (1, 0), (0, 1), (1, 1), (-1, 0), (0, -1)]:
-            if rnd.random() < 0.8:
-                x, y = cx + dx, cy + dy
-                if 0 <= x < 16 and 0 <= y < 16:
-                    f = rnd.uniform(0.75, 1.25)
-                    px[x, y] = (*_shade(speck, f), 255)
+    for gx, gy in _GRAINS[seed % len(_GRAINS)]:
+        shape = _GRAIN_SHAPES[rnd.randrange(len(_GRAIN_SHAPES))]
+        cells = [(gx + x, gy + y, ch) for y, row in enumerate(shape) for x, ch in enumerate(row) if ch != "."]
+        for x, y, _ in cells:  # the pit the grain sits in: dark rock below and to the right of it
+            for dx, dy in ((1, 0), (0, 1)):
+                if 0 <= x + dx < 16 and 0 <= y + dy < 16:
+                    px[x + dx, y + dy] = (*H[0], 255)
+        for x, y, ch in cells:
+            if 0 <= x < 16 and 0 <= y < 16:
+                px[x, y] = (*key[ch], 255)
     img.save(path)
 
 
 def brick_block(path, base, mortar, seed):
-    img = _noise_tile(base, seed, 0.08)
+    """Brickwork in stretcher bond: each brick its own shade of the clay, lit along its top, mortar between."""
+    R = _ramp(base)
+    rnd = random.Random(seed)
+    img = Image.new("RGBA", (16, 16))
     px = img.load()
+    shades = {}
     for y in range(16):
+        row = y // 4
         for x in range(16):
-            row = y // 4
-            if y % 4 == 3 or ((x + (row % 2) * 4) % 8 == 7):
+            bx = ((x + (row % 2) * 4) % 16) // 8
+            if y % 4 == 3 or (x + (row % 2) * 4) % 8 == 7:
                 px[x, y] = (*mortar, 255)
+                continue
+            shade = shades.setdefault((row, bx), rnd.choice((2, 2, 2, 1, 3)))
+            px[x, y] = (*R[min(4, shade + 1) if y % 4 == 0 else shade], 255)
     img.save(path)
 
 
-def panel_block(path, base, edge, seed, rivets=True, grid=False):
-    img = _noise_tile(base, seed, 0.04)
-    px = img.load()
-    for i in range(16):
-        for j in (0, 15):
-            px[i, j] = (*edge, 255)
-            px[j, i] = (*edge, 255)
-    if grid:
+def panel_block(path, base, edge, seed, rivets=True, grid=False, concrete=False):
+    """A plate: flat metal with a lit top and left edge and a dark bottom and right, riveted at the corners; a grid of
+    four smaller panels; or cast concrete, in soft patches with the holes its form ties left."""
+    R = _ramp(base)
+    if concrete:
+        img, R = _patches(base, seed, cell=8, levels=(2, 2, 3))
+        px = img.load()
+        for x, y in ((3, 3), (12, 3), (3, 12), (12, 12)):
+            px[x, y] = (*R[0], 255)
+            px[x, y + 1] = (*R[3], 255)
         for i in range(16):
-            px[i, 8] = (*edge, 255)
-            px[8, i] = (*edge, 255)
+            px[i, 15] = (*R[1], 255)
+        img.save(path)
+        return
+    img = Image.new("RGBA", (16, 16), (*R[2], 255))
+    px = img.load()
+    spans = [(0, 7), (8, 15)] if grid else [(0, 15)]
+    for x0, x1 in spans:
+        for y0, y1 in spans:
+            for i in range(x0, x1 + 1):
+                px[i, y0] = (*R[3], 255)
+                px[i, y1] = (*R[1], 255)
+            for i in range(y0, y1 + 1):
+                px[x0, i] = (*R[3], 255)
+                px[x1, i] = (*R[1], 255)
+            px[x0, y0] = (*R[4], 255)
+            px[x1, y1] = (*R[0], 255)
+            if grid:  # a louvre across each panel
+                for i in range(x0 + 2, x1 - 1):
+                    px[i, (y0 + y1) // 2] = (*R[1], 255)
+                    px[i, (y0 + y1) // 2 + 1] = (*R[3], 255)
     if rivets:
-        for (x, y) in [(2, 2), (13, 2), (2, 13), (13, 13)]:
-            px[x, y] = (*_shade(edge, 0.6), 255)
+        for x, y in ((2, 2), (12, 2), (2, 12), (12, 12)):
+            px[x, y] = (*R[4], 255)
+            px[x + 1, y] = (*R[1], 255)
+            px[x, y + 1] = (*R[1], 255)
+            px[x + 1, y + 1] = (*R[0], 255)
+    img.save(path)
+
+
+def planks_block(path, base, seed):
+    """Four boards across the tile, each with its own grain shade, a dark seam beneath it and a pair of nails."""
+    R = _ramp(base)
+    rnd = random.Random(seed)
+    img = Image.new("RGBA", (16, 16))
+    px = img.load()
+    for board in range(4):
+        shade = rnd.choice((2, 2, 3, 1))
+        joint = rnd.randint(3, 12)
+        for y in range(board * 4, board * 4 + 4):
+            for x in range(16):
+                c = R[shade]
+                if y == board * 4 + 3:
+                    c = R[0]
+                elif y == board * 4:
+                    c = R[min(4, shade + 1)]
+                elif x == joint:
+                    c = R[1]
+                px[x, y] = (*c, 255)
+        for x in (joint - 2, joint + 2):
+            px[x % 16, board * 4 + 1] = (*R[0], 255)
+    img.save(path)
+
+
+def coursed_stone_block(path, base, seed):
+    """Dressed stone in courses, the joints staggered: lit along the top of each stone, dark in the joints."""
+    R = _ramp(base)
+    img = Image.new("RGBA", (16, 16))
+    px = img.load()
+    for course in range(4):
+        offset = (course % 2) * 4
+        for x in range(16):
+            stone = ((x + offset) % 16) // 8
+            shade = random.Random(seed * 31 + course * 7 + stone).choice((2, 2, 3, 1))
+            for y in range(course * 4, course * 4 + 4):
+                c = R[shade]
+                if y == course * 4 + 3 or (x + offset) % 8 == 7:
+                    c = R[0]
+                elif y == course * 4:
+                    c = R[min(4, shade + 1)]
+                px[x, y] = (*c, 255)
     img.save(path)
 
 
@@ -1089,5 +1244,17 @@ def station_front(path, frame, accent, glyph_seed, lit):
     img.save(path)
 
 
-def station_side(path, frame, seed):
-    panel_block(path, frame, _shade(frame, 0.55), seed, rivets=True)
+def station_side(path, frame, seed, family="metal"):
+    """The sides and top of a station controller, in the material its family is built of."""
+    if family in ("timber", "farm"):
+        planks_block(path, frame, seed)
+    elif family == "stone":
+        coursed_stone_block(path, frame, seed)
+    elif family == "clay":
+        brick_block(path, frame, _shade(frame, 0.55), seed)
+    elif family == "concrete":
+        panel_block(path, frame, None, seed, concrete=True)
+    elif family in ("precision", "cleanroom"):
+        panel_block(path, frame, None, seed, rivets=False)
+    else:
+        panel_block(path, frame, None, seed, rivets=True)

@@ -125,7 +125,7 @@ public class StationBlock extends BaseEntityBlock {
     public static void describe(TechTree.StationDef def, Consumer<String> out) {
         switch (def.shape()) {
             case "single" -> out.accept("Stands alone: no structure needed.");
-            case "area", "shaft" -> {
+            case "area", "shaft", "barrier" -> {
                 if (def.note() != null) {
                     out.accept(def.note());
                 }

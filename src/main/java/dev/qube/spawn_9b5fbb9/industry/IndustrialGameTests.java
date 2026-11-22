@@ -37,12 +37,22 @@ public final class IndustrialGameTests {
         TESTS.register("industry_yard_rolls_out_cart",()->IndustrialGameTests::yardRollsOutCart);
         TESTS.register("industry_demolition_spills_stock",()->IndustrialGameTests::demolitionSpillsStock);
         TESTS.register("industry_works_smoke_reaches_people",()->IndustrialGameTests::worksSmokeReachesPeople);
-        TESTS.register("industry_gang_jobs_need_their_gang",()->IndustrialGameTests::gangJobsNeedTheirGang);
+        TESTS.register("industry_gangs_have_reasons",()->CrewGameTests::gangsHaveReasons);
+        TESTS.register("industry_gang_fills_its_posts",()->CrewGameTests::gangFillsItsPosts);
+        TESTS.register("industry_machines_take_over_posts",()->CrewGameTests::machinesTakeOverPosts);
+        TESTS.register("industry_fires_cannot_stop",()->CrewGameTests::firesCannotStop);
         TESTS.register("techtree_no_dead_ends",()->FacilityGameTests::noDeadEnds);
         TESTS.register("techtree_era_gates",()->FacilityGameTests::eraGates);
         TESTS.register("facility_foundry_plant",()->FacilityGameTests::foundryPlant);
         TESTS.register("facility_machine_shop_engine",()->FacilityGameTests::machineShopEngine);
         TESTS.register("facility_cleanroom_fab",()->FacilityGameTests::cleanroomFab);
+        TESTS.register("facility_machines_take_room",()->FacilityGameTests::machinesTakeRoom);
+        TESTS.register("facility_dam_and_turbine",()->FacilityGameTests::damAndTurbine);
+        TESTS.register("facility_wind_rotor",()->FacilityGameTests::windRotor);
+        TESTS.register("facility_lead_chamber",()->FacilityGameTests::leadChamber);
+        TESTS.register("facility_dam_is_built",()->FacilityGameTests::damIsBuilt);
+        TESTS.register("facility_wide_shaft",()->FacilityGameTests::wideShaft);
+        TESTS.register("facility_rotor_sheds_water",()->FacilityGameTests::rotorShedsWater);
         TESTS.register("transport_cargo_conserved",()->TransportGameTests::cargoConserved);
         TESTS.register("transport_team_required",()->TransportGameTests::teamRequired);
         TESTS.register("transport_dead_animal_leaves_team",()->TransportGameTests::deadAnimalLeavesTeam);
@@ -229,16 +239,18 @@ public final class IndustrialGameTests {
         h.succeed();
     }
     public static void yardRollsOutCart(GameTestHelper h){
-        floor(h);var wright=worker(h,7,8,Skill.CONSTRUCTION,6);var yard=works(h,"assembly_yard",8,8);
+        floor(h);var wright=worker(h,7,8,Skill.CONSTRUCTION,6);var tackle=worker(h,9,8,null,0);var hauler=worker(h,8,7,null,0);var guide=worker(h,8,9,null,0);var yard=works(h,"assembly_yard",8,8);
         h.assertTrue(Industry.select(wright,yard,"cart").success(),"A yard builds carts");
         hand(wright,item("vehicle_frame",1));Industry.deposit(wright,yard,InteractionHand.MAIN_HAND,false);hand(wright,item("wooden_wheel",2));Industry.deposit(wright,yard,InteractionHand.MAIN_HAND,false);hand(wright,item("harness",1));Industry.deposit(wright,yard,InteractionHand.MAIN_HAND,false);
         h.assertTrue(Industry.operate(wright,yard).success(),"A construction-6 wright may assemble it");
+        // The 300 kg frame goes onto its wheels on rope tackle from the shed beam: three on the fall and one to guide.
+        Industry.operate(tackle,yard);Industry.operate(hauler,yard);Industry.operate(guide,yard);
         yard.advance(h.getLevel(),SurvivalApi.calendar(h.getLevel()));h.assertTrue(yard.active,"The frame, wheels and harness are committed");
         yard.progress=Industry.ticks(Industry.RECIPES.get("cart"))-6;
         h.runAfterDelay(60,()->{
             var carts=h.getLevel().getEntitiesOfClass(VehicleEntity.class,new net.minecraft.world.phys.AABB(yard.getBlockPos()).inflate(7),v->v.kind().equals("cart"));
             h.assertTrue(carts.size()==1&&yard.products.isEmpty(),"One bill of materials yields exactly one cart, as an entity on clear ground beside the yard");
-            carts.forEach(VehicleEntity::discard);wright.discard();h.succeed();
+            carts.forEach(VehicleEntity::discard);wright.discard();tackle.discard();hauler.discard();guide.discard();h.succeed();
         });
     }
     public static void demolitionSpillsStock(GameTestHelper h){
@@ -250,37 +262,6 @@ public final class IndustrialGameTests {
         actor.discard();h.succeed();
     }
     /** A working chemical works' smoke reaches the people near it, more the nearer they are; a workshop gives off none. */
-    /** A wagon is built by two at once, a locomotive by ten: one wright alone commits nothing and does nothing, however long he
-     * stays. The gang is led by one who knows the work; the others may be labourers, but labourers alone do nothing. */
-    public static void gangJobsNeedTheirGang(GameTestHelper h){
-        for(var entry:Industry.RECIPES.entrySet()){
-            var r=entry.getValue();
-            h.assertTrue(r.attended()?r.minWorkers()>=1&&r.maxWorkers()>=r.minWorkers():r.minWorkers()==0,"Every attended job has room for its whole gang, and unattended ones need none: "+entry.getKey());
-        }
-        h.assertTrue(Industry.RECIPES.get("locomotive").minWorkers()==10&&Industry.RECIPES.get("steel").minWorkers()==5&&Industry.RECIPES.get("pig_iron").minWorkers()==6&&Industry.RECIPES.get("sleeper").minWorkers()==1,"Real gangs: an erecting shop, a Bessemer pit and a blast furnace, against a man with an adze");
-        floor(h);var first=worker(h,7,8,Skill.CONSTRUCTION,8);var second=worker(h,9,8,null,0);var third=worker(h,8,9,null,0);var yard=works(h,"assembly_yard",8,8);var level=h.getLevel();
-        h.assertTrue(Industry.select(first,yard,"wagon").success(),"A yard builds wagons");
-        yard.stock.put("spawn_9b5fbb9:vehicle_frame",2L);yard.stock.put("spawn_9b5fbb9:wooden_wheel",4L);yard.stock.put("spawn_9b5fbb9:harness",2L);yard.stock.put("minecraft:oak_planks",4L);
-        var alone=Industry.operate(first,yard);
-        h.assertTrue(alone.success()&&alone.message().contains("nothing is done until 2"),"One wright may take his place, and is told he needs a mate: "+alone.message());
-        long now=SurvivalApi.calendar(level);yard.advance(level,now);yard.advance(level,now+20);
-        h.assertTrue(!yard.active&&yard.progress==0&&Ledger.count(yard.stock,"spawn_9b5fbb9:vehicle_frame")==2,"One wright alone commits no charge and does no work");
-        h.assertTrue(yard.shortHanded==1&&Industry.status(yard).contains("short-handed: 1 of 2"),"The works says it is short-handed: "+Industry.status(yard));
-        var mate=Industry.operate(second,yard);
-        h.assertTrue(mate.success()&&mate.message().contains("labourer"),"An unskilled hand joins the gang as a labourer: "+mate.message());
-        yard.advance(level,now+40);
-        h.assertTrue(yard.active&&yard.progress>0&&yard.shortHanded==0&&!yard.unled&&Ledger.count(yard.stock,"spawn_9b5fbb9:vehicle_frame")==0,"With the wright and his labourer at it the frames go in and the work begins: active="+yard.active+" progress="+yard.progress);
-        double paired=yard.progress;Industry.leave(second);
-        // A hand works one second in each; the next look comes a second later, as the works itself ticks.
-        h.runAfterDelay(21,()->{
-            yard.advance(level,SurvivalApi.calendar(level));
-            h.assertTrue(yard.progress==paired&&yard.shortHanded==1,"When the mate walks off the job stops where it stood: progress "+yard.progress+" of "+paired+", short-handed "+yard.shortHanded);
-            Industry.leave(first);h.assertTrue(Industry.operate(second,yard).success()&&Industry.operate(third,yard).success(),"Two labourers may stand at the job");
-            yard.advance(level,SurvivalApi.calendar(level));
-            h.assertTrue(yard.progress==paired&&yard.unled&&Industry.status(yard).contains("to lead the gang"),"Two labourers with no wright do nothing, and the works says why: "+Industry.status(yard));
-            first.discard();second.discard();third.discard();h.succeed();
-        });
-    }
     public static void worksSmokeReachesPeople(GameTestHelper h){
         floor(h);var works=works(h,"chemical_works",8,8);var near=worker(h,8,6,null,0);var far=worker(h,14,14,null,0);
         Fumes.emit(h.getLevel(),works,5);

@@ -25,6 +25,9 @@ import openpyxl
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import textures as tex  # noqa: E402
+import pixel  # noqa: E402
+
+pixel.load_all()  # the hand-drawn icons in icons_*.py; anything without one falls back to a template in textures.py
 
 MODID = "spawn_9b5fbb9"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -417,8 +420,9 @@ STATION_SPECS = {
     "Drilling rig": dict(box([(3, 12, 3)], "timber_metal", "metal", interior="air", power="mechanical", shape="centered",
                              note="A hollow 12 m derrick over oil- or gas-bearing rock."),
                          producer={"interval": 600, "perBlock": 8, "radius": 2}),
-    "Dam": box([(9, 6, 2)], "concrete", "concrete", conds=["reservoir_behind"],
-               note="A concrete wall 9 wide and 6 high holding back open water."),
+    # A dam is not a template: it is whatever its builder raises that holds the water, judged as a water barrier is.
+    "Dam": {"shape": "barrier", "family": "concrete",
+            "note": "A sluice gate set against the water of a dam of your own design: at least 4 m of still water held back by a wall that would stand (about half as thick as the depth it holds), with 40 square metres of reservoir behind it."},
     "Electric grid": dict(box([(1, 1, 1)], "metal", "industrial"), shape="single", coverage=True,
                           note="A substation: everything within its coverage radius is on the grid."),
 }
@@ -812,7 +816,7 @@ for sname, spec in STATION_SPECS.items():
     st.setdefault("coverage", False)
     st.setdefault("access", None)
     st.setdefault("note", None)
-    if st["shape"] in ("area", "shaft"):
+    if st["shape"] in ("area", "shaft", "barrier"):
         st.setdefault("casing", None)
     elif "casing" not in st or (st["casing"] not in CASING_TAGS and st["casing"] not in CASING_UNIONS):
         err(f"Station {sname} has unknown casing {st.get('casing')}")
@@ -1147,10 +1151,16 @@ tex_block = os.path.join(ASSETS, "textures", "block")
 os.makedirs(tex_item, exist_ok=True)
 os.makedirs(tex_block, exist_ok=True)
 
+UNDRAWN = []
 for it in M.items.values():
     if it.get("station") or it.get("survival"):
         continue
-    tex.render_item(it["shape"], it["name"], os.path.join(tex_item, it["id"] + ".png"), it.get("colour"))
+    drawn = pixel.draw(pixel.ICONS, it["id"])
+    if drawn is not None:
+        drawn.save(os.path.join(tex_item, it["id"] + ".png"))
+    else:
+        UNDRAWN.append(it["id"])
+        tex.render_item(it["shape"], it["name"], os.path.join(tex_item, it["id"] + ".png"), it.get("colour"))
     write_json(os.path.join(ASSETS, "models", "item", it["id"] + ".json"),
                {"parent": "minecraft:item/generated", "textures": {"layer0": ns("item/" + it["id"])}})
     model = {"model": {"type": "minecraft:model", "model": ns("item/" + it["id"])}}
@@ -1179,14 +1189,13 @@ for i, b in enumerate(M.blocks):
     elif kind == "grid":
         tex.panel_block(path, colour, tex._shade(colour, 0.55), 1000 + i, rivets=False, grid=True)
     elif kind == "concrete":
-        tex.panel_block(path, colour, tex._shade(colour, 0.8), 1000 + i, rivets=False)
+        tex.panel_block(path, colour, None, 1000 + i, concrete=True)
     elif kind == "ore":
         o = ore_by_block[b["id"]]
         if o.get("reservoir"):
             speck = (40, 30, 25) if "oil" in b["id"] else (200, 170, 90)
-            tex.ore_block(path, (70, 70, 74), speck, 1000 + i)
+            tex.ore_block(path, "deepslate", speck, 1000 + i)
         else:
-            host_col = {"stone": (125, 125, 125), "deepslate": (75, 75, 82), "sand": (219, 207, 163), "dirt": (110, 82, 56)}[o["host"]]
             item = M.items.get(o["dropItem"].split(":")[1]) if o["dropItem"].startswith(MODID) else None
             name = item["name"] if item else o["dropItem"]
             base, _ = tex.colours_for(name, item.get("colour") if item else None)
@@ -1194,7 +1203,7 @@ for i, b in enumerate(M.blocks):
                 base = (240, 240, 245)
             if o["dropItem"] == "minecraft:raw_iron":
                 base = (160, 90, 50)
-            tex.ore_block(path, host_col, base, 1000 + i)
+            tex.ore_block(path, o["host"], base, 1000 + i)
     cube_all(b["id"], b["id"])
 
 # station controllers
@@ -1203,9 +1212,15 @@ for i, st in enumerate(M.stations.values()):
     if st.get("survival"):
         continue
     frame, accent = FAMILIES[st["family"]]
-    tex.station_front(os.path.join(tex_block, sid + "_front.png"), frame, accent, 500 + i, False)
-    tex.station_front(os.path.join(tex_block, sid + "_front_on.png"), frame, accent, 500 + i, True)
-    tex.station_side(os.path.join(tex_block, sid + "_side.png"), frame, 700 + i)
+    for lit, suffix in ((False, "_front.png"), (True, "_front_on.png")):
+        drawn = pixel.draw(pixel.FRONTS, sid, lit)
+        if drawn is not None:
+            drawn.save(os.path.join(tex_block, sid + suffix))
+        else:
+            if not lit:
+                UNDRAWN.append(sid + " (station front)")
+            tex.station_front(os.path.join(tex_block, sid + suffix), frame, accent, 500 + i, lit)
+    tex.station_side(os.path.join(tex_block, sid + "_side.png"), frame, 700 + i, st["family"])
     for suffix, front in (("", "_front"), ("_on", "_front_on")):
         write_json(os.path.join(ASSETS, "models", "block", sid + suffix + ".json"),
                    {"parent": "minecraft:block/orientable",
@@ -1223,7 +1238,7 @@ for i, st in enumerate(M.stations.values()):
 
 # cornerstone (engineering engine): a facing block that is not part of the tech tree itself
 tex.brick_block(os.path.join(tex_block, "cornerstone_side.png"), (150, 146, 138), (104, 100, 94), 4242)
-tex.station_front(os.path.join(tex_block, "cornerstone_front.png"), (150, 146, 138), (200, 170, 90), 4243, False)
+pixel.draw(pixel.FRONTS, "cornerstone", False).save(os.path.join(tex_block, "cornerstone_front.png"))
 write_json(os.path.join(ASSETS, "models", "block", "cornerstone.json"),
            {"parent": "minecraft:block/orientable",
             "textures": {"front": ns("block/cornerstone_front"), "side": ns("block/cornerstone_side"), "top": ns("block/cornerstone_side")}})
@@ -1526,4 +1541,6 @@ modes = defaultdict(int)
 for f in M.functions:
     modes[f["mode"]] += 1
 print("modes:", dict(modes))
+print(f"hand-drawn icons: {len(pixel.ICONS)} items, {len(pixel.FRONTS)} station fronts; still on a template: {len(UNDRAWN)}"
+      + (" (" + ", ".join(UNDRAWN[:12]) + (" ..." if len(UNDRAWN) > 12 else "") + ")" if UNDRAWN else ""))
 print("wrote", OUT)

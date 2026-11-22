@@ -312,11 +312,29 @@ cross, and none is hidden behind a number that pretends otherwise.
    carry each charge in and the goods out are not counted, take no time and cost no food. Two charges
    at the hearth is a single rule for every works, where a real foundry's bins or a mill's floor
    varied with the plant.
-21. **Gangs** are a least number of hands for each heavy job (five at a charcoal blast furnace, five
-   at a Bessemer blow, ten at a locomotive), led by any one of them at the job's skill. Real gangs had
-   set places (keeper, filler, gutterman; vesselman, blower, ladleman) and worked in relieved shifts
-   round the clock, and their pace was set by the leader as much as by each man's own. Here each hand
-   works at its own rate, there are no shifts, and nobody is relieved.
+21. **Gangs** name their posts and lift by rule (a hundredweight a man, 100 kg a hand on a tackle
+   fall, fixed crews for sheerlegs, jacks, hoist and crane), but engines, blowing engines and hot-blast
+   stoves have no crew of their own, the yard's carriers are not counted, each hand works at its own
+   pace rather than the leader's, long pieces are gripped like compact ones, and there is no long turn
+   at the weekly shift change. A tackle needs only a roof over the works, not a beam above the piece.
+   The skip hoist and the pig-casting machine are left out: at these furnace sizes they move a post
+   rather than saving one. The bottle machine runs from a pot furnace, where the Owens machine needed
+   a continuous tank, and an iron gun casts into the 400 kg bronze barrel item where it should weigh
+   about 650 kg.
+22. **Gathering is a pick-up.** A stone, a stick or a handful of fibre is in the pack at once, where
+   stooping for it takes a second or two; tilling, sowing, harvesting, mining and all made work are
+   still timed. Leaves give sticks and grass, fern, vine and peeled logs give cordage fibre without
+   regard to species (lime and elm bast are good, oak bast poor), and a stripped crown does not regrow.
+23. **Water and wind power.** A reservoir's flow is a river's three cubic metres a second if any of it
+   lies in a river, plus 0.005 for each square metre of its surface, standing for the ground that drains
+   to it; there is no rainfall record, drawdown or spillway, and a reservoir is followed only 48 blocks
+   from the turbine. The dam is judged within 16 blocks of the turbine, by the same gravity-wall rule as
+   any water barrier, with no seepage or foundation. Wind is a breeze, half a gale or a gale by the
+   weather, freshening and dropping every few hours, with no terrain shelter beyond four blocks of the
+   disc. Machines take their real room as a plain block of cells: an engine is twelve cubic metres of
+   engine, not a bed, cylinder and flywheel, and only the rotor shows its shape. A furnace stack is
+   measured by its firebrick lining alone (a hollow one to five blocks across counts), and a lead chamber by the
+   space it seals, without flues, steam or nitre pots.
 
 ## Verification
 
@@ -324,7 +342,26 @@ After Spruce, 2026-11-21: an independent check of the works recipes against real
 (rows above): a silicon die weighing seventy times a real one, a Bessemer blow and glass melts with no fuel to melt them, lead
 chambers passing thirty times their real throughput, coke and clamps fired in hours, heavy chemicals made a few kilograms at a
 time at Leblanc yields above any works', fermentation above the chemistry, a retort giving a clamp's charcoal, and the musket,
-soda glass, rail and iron gun gaining or losing metal. Heavy jobs then gained their least gangs (above). 265 GameTests pass.
+soda glass, rail and iron gun gaining or losing metal. Heavy jobs then gained named posts, lifting crews, machines that take over posts, twelve-hour shifts and fires that cannot
+stop; an independent check of every post, lift and machine against historical practice found fifteen errors, and those that
+fit the model were corrected (a charcoal furnace led by its founder and cast in sand without machines, rope tackle at 100 kg a
+hand, hot loads only on chain gear, jacks for wheeling an engine, a riveter that needs a crane, chilling times by furnace, and
+banking). Gathering then became a pick-up and the standing country a source of sticks and fibre; structures stopped being
+blocks (a furnace stack, a lead chamber and a dam are built and judged; the tech tree's dam lost its fixed plan) and machines
+took the room they fill; and water turbines and wind rotors were added as prime movers. 274 GameTests passed.
+
+A closing review of that work (2026-11-22) found and fixed the ways it could be cheated or could misfire: bast was
+given on every click of an axe whether or not the log was peeled; one generating set fed every switchboard near it;
+turbines shared a reservoir's flow only when they stood close together; a lined pond or a faced bank passed for a
+dam, as did a wall of glass; a tailrace could be a sealed pocket; a river counted for a standpipe sunk in its bed; a
+furnace shaft had to be exactly one block across; a machine could be set down round a living body; a rotor's swept
+air could be washed away by water; a works machine counted as powered on a cable to a dead switchboard; banking a
+furnace was undone the next second by the gang that banked it; a furnace's old clock chilled its next charge, and so
+did a chunk unloading; a shift began again at midnight; blowing in was six hours on the clock, not of work; and
+gathering five times a second taught five times as fast. Still open: lifting gear serves through walls and serves
+every works in reach at once; a machine draws no load of its own while it fills a post; earth, sand and gravel are
+terrain to the physics, so an embankment dam cannot be built; the dam's sluice gate is judged every ten seconds and a
+turbine every five, so a breach takes that long to tell. 277 GameTests pass.
 
 Version Spruce (1.0.0), frozen 2026-11-21: five independent reviews, one per group of mechanics, found 36
 faults and every one was fixed. Among them were wild cocoa reset to a seedling and killed by winter world-wide,

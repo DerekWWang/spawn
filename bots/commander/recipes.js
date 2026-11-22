@@ -27,7 +27,12 @@ const norm = id => {
 const SOURCES = [
   [MOD + 'wild_plants', { [MOD + 'plant_fiber']: 2 }],
   [MOD + 'loose_stones', { [MOD + 'loose_stone']: 3 }],
-  [MOD + 'fallen_sticks', { stick: 2 }],
+  [MOD + 'fallen_sticks', { stick: 4 }],
+  // The standing country (content/Forage.java): a crown of leaves, grass, fern, vine and dead bush, picked or broken.
+  ...['oak', 'birch', 'spruce', 'jungle', 'acacia', 'dark_oak', 'cherry', 'mangrove', 'pale_oak', 'azalea', 'flowering_azalea'].map(w => [w + '_leaves', { stick: 2 }]),
+  ['dead_bush', { stick: 2 }],
+  ['short_grass', { [MOD + 'plant_fiber']: 1 }], ['fern', { [MOD + 'plant_fiber']: 1 }],
+  ['tall_grass', { [MOD + 'plant_fiber']: 2 }], ['large_fern', { [MOD + 'plant_fiber']: 2 }], ['vine', { [MOD + 'plant_fiber']: 2 }],
   // Seasons (0 spring, 1 summer, 2 autumn, 3 winter) as GroundResourceBlock.harvestable and FruitTreeBlock allow.
   [MOD + 'wild_flax', { [MOD + 'flax_fiber']: 2, [MOD + 'flax_seeds']: 2 }, [0, 1, 2]],
   [MOD + 'wild_yarrow', { [MOD + 'yarrow_leaves']: 2, [MOD + 'yarrow_seeds']: 2 }, [0, 1, 2]],

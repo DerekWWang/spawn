@@ -934,6 +934,15 @@ function createCrew ({ actors, alert, record, book, waiters, memory }) {
       const threat = Object.values(bot.entities).filter(e => e !== bot.entity && e.type !== 'player' && e.name !== 'item' && e.position.distanceTo(bot.entity.position) < 7).sort((a, b) => a.position.distanceTo(bot.entity.position) - b.position.distanceTo(bot.entity.position))[0]
       const feet = bot.blockAt(bot.entity.position.floored())
       const burning = feet && /fire|lava|campfire|magma/.test(feet.name)
+      // Smothered: something solid stands where the head is (a felled crown, a fallen trunk). Nothing else matters
+      // until the body has dug itself out; it does so at once, whatever it was doing.
+      const head = bot.blockAt(bot.entity.position.offset(0, 1.62, 0).floored())
+      if (head && head.boundingBox === 'block' && !actor.diggingFree) {
+        actor.diggingFree = true
+        alert(actor.name, `buried in ${head.name} and cannot breathe (health ${round(was)} -> ${round(bot.health)}); digging free`)
+        B.digFree(actor).catch(() => {}).finally(() => { actor.diggingFree = false })
+        return
+      }
       if ((threat && !(actor.order && actor.order.task === 'hunt')) || burning) {
         if (Date.now() - lastHurtAt < 3000) return
         lastHurtAt = Date.now()

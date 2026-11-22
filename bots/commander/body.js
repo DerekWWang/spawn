@@ -242,6 +242,27 @@ async function unwedge (actor) {
   }
   return cleared
 }
+/** Buried: a felled crown or a fallen trunk has come down where the body stands and it cannot breathe. It digs itself
+ * free, the block at its head first, whatever that block is. Answers whether anything solid stood in its body at all. */
+async function digFree (actor) {
+  const bot = actor.bot; let buried = false
+  for (let round = 0; round < 6; round++) {
+    const p = bot.entity.position; const inside = []
+    for (let y = Math.floor(p.y + 1.62); y >= Math.floor(p.y); y--) {
+      for (let x = Math.floor(p.x - 0.3); x <= Math.floor(p.x + 0.3); x++) {
+        for (let z = Math.floor(p.z - 0.3); z <= Math.floor(p.z + 0.3); z++) {
+          const b = bot.blockAt(new Vec3(x, y, z))
+          if (b && b.boundingBox === 'block' && b.diggable !== false) inside.push(b)
+        }
+      }
+    }
+    if (!inside.length) return buried
+    buried = true
+    const b = inside[0]
+    try { await bot.lookAt(b.position.offset(0.5, 0.5, 0.5), true); await withTimeout(bot.dig(b, true), 8000, 'digging free of ' + b.name) } catch { try { bot.stopDigging() } catch {} }
+  }
+  return buried
+}
 /** Out of a pit: cut a step into the wall on the side where there is firm ground to stand on, and climb it. A wall of
  * rock (which needs a pickaxe) or one that would let water in is left alone. Answers whether a step was made and climbed. */
 async function climbOut (actor) {
@@ -634,7 +655,7 @@ function gainsBetween (before, after) {
 }
 const firstLine = reply => String(reply).split(String.fromCharCode(10))[0]
 /** The server starts timed work with these words and refuses it with anything else. */
-const started = reply => /^(Started|Hunting started|Took up)/.test(firstLine(reply))
+const started = reply => /^(Started|Hunting started|Took up|Gathered)/.test(firstLine(reply))
 /** Take one block by whatever means the world asks for it, and forget what was being gone for once it is done. */
 async function work (actor, p) { try { return await workAt(actor, p) } finally { actor.target = null } }
 async function workAt (actor, p) {
@@ -652,8 +673,11 @@ async function workAt (actor, p) {
   if (timed) {
     reply = await command(actor, `/survival ${timed} ${p.x} ${p.y} ${p.z}`, 300)
     if (!started(reply)) return { ok: false, block: block.name, server: firstLine(reply) }
-    const end = await finishJob(actor)
-    if (!end.done) return { ok: false, why: end.why, server: reply }
+    // Gathering is a pick-up: the server answers "Gathered ..." and it is already in the pack.
+    if (!/^Gathered/.test(firstLine(reply))) {
+      const end = await finishJob(actor)
+      if (!end.done) return { ok: false, why: end.why, server: reply }
+    }
   } else {
     // As long as the block should take by hand or with the tool held, and a little more; not a blind minute.
     let expected = 5000; try { expected = bot.digTime(block) } catch {}
@@ -754,4 +778,4 @@ async function resync (actor) {
   if (!bot._syncWindow || !bot.inventory) return false
   try { await Promise.race([bot._syncWindow(bot.inventory), sleep(2500)]); actor.syncedAt = Date.now(); return true } catch { return false }
 }
-module.exports = { withTimeout, crossing, swimTo, overland, exposed, climbOut, unwedge, clearOverhead, comeBack, footing, climbable, clearWay, onScan, floods, inland, resync, byReach, scanIndex, nearIndex,  started, firstLine, inReach, GROUND, Vec3, sleep, full, round, pos, MOD, itemsOf, isWater, passable, solid, water, surface, findBlocks, nearby, standable, groundAt, findPath, steer, walk, settle, openAbove, drinkable, nearestDry, leaveWater, command, commandJson, job, finishJob, readBody, bodySummary, pickup, approach, gainsBetween, work, place, hold, mineable }
+module.exports = { withTimeout, crossing, swimTo, overland, exposed, climbOut, unwedge, digFree, clearOverhead, comeBack, footing, climbable, clearWay, onScan, floods, inland, resync, byReach, scanIndex, nearIndex,  started, firstLine, inReach, GROUND, Vec3, sleep, full, round, pos, MOD, itemsOf, isWater, passable, solid, water, surface, findBlocks, nearby, standable, groundAt, findPath, steer, walk, settle, openAbove, drinkable, nearestDry, leaveWater, command, commandJson, job, finishJob, readBody, bodySummary, pickup, approach, gainsBetween, work, place, hold, mineable }

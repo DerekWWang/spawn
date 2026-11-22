@@ -24,11 +24,11 @@ public final class Facility {
     private Facility(){}
     private static Block plant(String id){return IndustrialContent.PLANT_BLOCKS.get(id).get();}
     private static int count(ServerLevel level,BlockPos centre,Block block,int radius){
-        int found=0;for(BlockPos pos:BlockPos.betweenClosed(centre.offset(-radius,-radius,-radius),centre.offset(radius,radius,radius)))if(level.getBlockState(pos).is(block))found++;return found;
+        int found=0;for(BlockPos pos:BlockPos.betweenClosed(centre.offset(-radius,-radius,-radius),centre.offset(radius,radius,radius))){BlockState state=level.getBlockState(pos);if(state.is(block)&&MachineBlock.sound(level,pos,state))found++;}return found;
     }
-    private static BlockPos nearest(ServerLevel level,BlockPos centre,Block block,int radius){
+    static BlockPos nearest(ServerLevel level,BlockPos centre,Block block,int radius){
         BlockPos best=null;double distance=Double.MAX_VALUE;
-        for(BlockPos pos:BlockPos.betweenClosed(centre.offset(-radius,-radius,-radius),centre.offset(radius,radius,radius)))if(level.getBlockState(pos).is(block)&&pos.distSqr(centre)<distance){distance=pos.distSqr(centre);best=pos.immutable();}
+        for(BlockPos pos:BlockPos.betweenClosed(centre.offset(-radius,-radius,-radius),centre.offset(radius,radius,radius))){BlockState state=level.getBlockState(pos);if(state.is(block)&&pos.distSqr(centre)<distance&&MachineBlock.sound(level,pos,state)){distance=pos.distSqr(centre);best=pos.immutable();}}
         return best;
     }
     /** Nothing with a collision shape in this cell or the 64 above it. Scanned directly: the light engine lags behind building. */
@@ -78,34 +78,168 @@ public final class Facility {
         return null;
     }
     public static WorksEntity station(ServerLevel level,BlockPos consumer){Feed feed=feed(level,consumer);return feed==null?null:feed.station();}
-    /** Generating sets: a dynamo with a fifty-horsepower stationary engine to turn it, both within three blocks of the switchboard. */
-    public static int generators(ServerLevel level,WorksEntity station){return Math.min(count(level,station.getBlockPos(),plant("generator"),3),count(level,station.getBlockPos(),plant("stationary_engine"),3));}
-    /** Why a power station cannot run; empty when it can. */
-    public static String stationFault(ServerLevel level,WorksEntity station){
-        BlockPos pos=station.getBlockPos();
+    /** What a power station can give. A generating set is a dynamo and something to turn it: a stationary steam engine
+     *  (35 kW, and coal), a water turbine at the foot of a dam, or a wind rotor at the head of a tower. Dynamos stand within
+     *  three blocks of the switchboard, or anywhere along a cable duct that runs to it, since water and wind are taken where
+     *  they are found; the prime mover stands within four blocks of its dynamo.
+     *  @param steam kilowatts from steam sets, which burn the station's fuel
+     *  @param free kilowatts from water and wind, which burn nothing
+     *  @param dynamos generators found, whether or not anything turns them */
+    public record Supply(int steam,int free,int dynamos,String fault,List<String> sets){public int capacity(){return steam+free;}}
+    private static final int SUPPLY_CABLE=600;
+    /** One generating set feeds one switchboard. The first station to count a dynamo or its prime mover keeps it for as
+     *  long as it goes on reading it; another station in reach finds it spoken for. */
+    private record Claim(BlockPos station,long at){}
+    private static final java.util.Map<String,Claim> CLAIMS=new HashMap<>();
+    static void forget(){CLAIMS.clear();}
+    private static boolean claim(ServerLevel level,BlockPos plant,BlockPos station){
+        String key=level.dimension().identifier()+" "+plant.asLong();long now=level.getGameTime();Claim held=CLAIMS.get(key);
+        if(held!=null&&!held.station().equals(station)&&now>=held.at()&&now-held.at()<300&&level.hasChunkAt(held.station())&&level.getBlockEntity(held.station()) instanceof WorksEntity other&&other.station().equals("power_station"))return false;
+        if(CLAIMS.size()>4096)CLAIMS.clear();
+        CLAIMS.put(key,new Claim(station.immutable(),now));return true;
+    }
+    public static Supply supply(ServerLevel level,WorksEntity station){
+        long now=level.getGameTime();if(station.supply!=null&&now>=station.supplyAt&&now-station.supplyAt<100)return station.supply;
+        station.supply=surveySupply(level,station);station.supplyAt=now;return station.supply;
+    }
+    private static Supply surveySupply(ServerLevel level,WorksEntity station){
+        BlockPos pos=station.getBlockPos();Block generator=plant("generator"),cable=plant("power_cable");
         // A station is read every second by everything it feeds, from as far as a mile of cable away. Its plant is
         // looked at only where the country is loaded: asking after a block that is not would load it, there and then.
-        if(!level.hasChunksAt(pos.offset(-10,0,-10),pos.offset(10,0,10)))return "the power station stands at the edge of loaded country and cannot be reached";
-        if(count(level,pos,plant("generator"),3)==0)return "the power station has no generator within three blocks";
-        if(generators(level,station)==0)return "each generator needs a stationary engine to turn it, within three blocks of the switchboard";
-        BlockPos boiler=nearest(level,pos,plant("steam_boiler"),4);if(boiler==null)return "the power station has no steam boiler within four blocks";
+        if(!level.hasChunksAt(pos.offset(-10,0,-10),pos.offset(10,0,10)))return new Supply(0,0,0,"the power station stands at the edge of loaded country and cannot be reached",List.of());
+        var dynamos=new java.util.LinkedHashSet<BlockPos>();
+        for(BlockPos at:BlockPos.betweenClosed(pos.offset(-3,-3,-3),pos.offset(3,3,3))){BlockState state=level.getBlockState(at);if(state.is(generator)&&MachineBlock.sound(level,at,state))dynamos.add(at.immutable());}
+        var seen=new HashSet<BlockPos>();var queue=new ArrayDeque<BlockPos>();seen.add(pos);queue.add(pos);
+        while(!queue.isEmpty()&&seen.size()<SUPPLY_CABLE){
+            BlockPos at=queue.poll();
+            for(Direction direction:Direction.values()){
+                BlockPos next=at.relative(direction);if(seen.contains(next)||!level.hasChunkAt(next))continue;BlockState state=level.getBlockState(next);
+                if(state.is(cable)){seen.add(next);queue.add(next);}
+                else if(state.getBlock() instanceof MachineBlock machine&&state.is(generator)){BlockPos core=machine.corePos(next,state);if(machine.whole(level,core,level.getBlockState(core)))dynamos.add(core);}
+            }
+        }
+        if(dynamos.isEmpty())return new Supply(0,0,0,"the power station has no generator: one within three blocks of the switchboard, or on a cable duct that runs to it",List.of());
+        dynamos.removeIf(dynamo->!claim(level,dynamo,pos));
+        if(dynamos.isEmpty())return new Supply(0,0,0,"every generator in reach of this switchboard already feeds another power station",List.of());
+        // What each prime mover still has to give, and why the ones that give nothing do not.
+        var left=new HashMap<BlockPos,Double>();var burns=new HashSet<BlockPos>();var faults=new ArrayList<String>();var sets=new ArrayList<String>();double steam=0,free=0;
+        Block engine=plant("stationary_engine"),turbine=plant("francis_turbine"),rotor=plant("wind_rotor");
+        for(BlockPos dynamo:dynamos){
+            // A set at the far end of a cable is looked at only where the country round it is loaded.
+            if(!level.hasChunksAt(dynamo.offset(-10,0,-10),dynamo.offset(10,0,10))){faults.add("a generating set stands at the edge of loaded country and cannot be reached");continue;}
+            BlockPos best=null;double most=0;
+            for(BlockPos at:BlockPos.betweenClosed(dynamo.offset(-4,-4,-4),dynamo.offset(4,4,4))){
+                BlockState state=level.getBlockState(at);if(!(state.is(engine)||state.is(turbine)||state.is(rotor))||!MachineBlock.sound(level,at,state))continue;
+                BlockPos mover=at.immutable();
+                if(!left.containsKey(mover)){
+                    if(!claim(level,mover,pos)){faults.add("the "+state.getBlock().getName().getString().toLowerCase(java.util.Locale.ROOT)+" beside this station's dynamo already turns another power station's");left.put(mover,0d);}
+                    else if(state.is(engine)){String fault=steamFault(level,mover,pos);if(!fault.isEmpty())faults.add(fault);left.put(mover,fault.isEmpty()?(double)GENERATOR_KW:0d);if(fault.isEmpty())burns.add(mover);}
+                    else{Hydro.Output output=state.is(turbine)?Hydro.turbine(level,mover):Hydro.rotor(level,mover);if(output.fault()!=null)faults.add(output.fault());else sets.add(output.detail());left.put(mover,output.kilowatts());}
+                }
+                if(left.get(mover)>most){most=left.get(mover);best=mover;}
+            }
+            if(best==null)continue;
+            double taken=Math.min(GENERATOR_KW,most);left.put(best,most-taken);if(burns.contains(best))steam+=taken;else free+=taken;
+        }
+        int steamKw=(int)Math.floor(steam+1e-6),freeKw=(int)Math.floor(free+1e-6);String fault="";
+        if(steamKw+freeKw<=0)fault=faults.isEmpty()?"each generator needs something to turn it within four blocks: a stationary engine, a water turbine or a wind rotor":faults.get(0);
+        return new Supply(steamKw,freeKw,dynamos.size(),fault,List.copyOf(sets));
+    }
+    /** Why a stationary engine cannot turn a dynamo: it wants its boiler, the boiler a tall flue and feed water. */
+    private static String steamFault(ServerLevel level,BlockPos engine,BlockPos station){
+        BlockPos boiler=nearest(level,engine,plant("steam_boiler"),4);if(boiler==null)boiler=nearest(level,station,plant("steam_boiler"),4);
+        if(boiler==null)return "the power station has no steam boiler within four blocks of its engine";
         if(chimney(level,boiler)<6)return "the power station boiler needs a chimney stack at least 6 high, open to the sky";
         if(!water(level,boiler,6))return "the power station boiler has no feed water within six blocks";
-        if(station.fuel<=0)return "the power station has no fuel";
         return "";
     }
-    /** Draws one second of load in kilowatts. Each generating set gives 35 kW, what a fifty-horsepower engine can turn; low-voltage direct current loses about two percent
-     * in every hundred metres of feeder, so a station serves the mile around it and no more. Early steam plant burns 2.5 kg of coal to the kilowatt-hour, which is
-     * 16 fuel ticks a second per kilowatt. {@code share} scales the energy (not the capacity) to the work done this second. */
+    public static int generators(ServerLevel level,WorksEntity station){return supply(level,station).dynamos();}
+    /** Why a power station cannot run; empty when it can. Water and wind need no fuel; steam does. */
+    public static String stationFault(ServerLevel level,WorksEntity station){
+        Supply supply=supply(level,station);if(!supply.fault().isEmpty())return supply.fault();
+        if(supply.free()<=0&&station.fuel<=0)return "the power station has no fuel";
+        return "";
+    }
+    /** Draws one second of load in kilowatts. A steam set gives 35 kW, what a fifty-horsepower engine can turn; a turbine or a
+     * rotor gives what its water or wind does, 35 kW to a dynamo. Low-voltage direct current loses about two percent in every
+     * hundred metres of feeder, so a station serves the mile around it and no more. Water and wind are drawn on first and burn
+     * nothing; early steam plant burns 2.5 kg of coal to the kilowatt-hour, which is 16 fuel ticks a second per kilowatt.
+     * {@code share} scales the energy (not the capacity) to the work done this second. */
     public static boolean draw(ServerLevel level,BlockPos consumer,int kilowatts,double share){
         Feed feed=feed(level,consumer);if(feed==null||!stationFault(level,feed.station()).isEmpty())return false;
-        WorksEntity station=feed.station();int demand=(int)Math.ceil(kilowatts*(1+feed.length()/(double)CABLE_LOSS_RUN));
+        WorksEntity station=feed.station();Supply supply=supply(level,station);int demand=(int)Math.ceil(kilowatts*(1+feed.length()/(double)CABLE_LOSS_RUN));
         long stamp=level.getGameTime()/20;if(station.loadStamp!=stamp){station.loadStamp=stamp;station.loadUsed=0;}
-        long burn=Math.max(1,Math.round(16d*demand*Math.clamp(share,0d,10d)));
-        if(station.loadUsed+demand>GENERATOR_KW*generators(level,station)||station.fuel<burn)return false;
+        int capacity=supply.free()+(station.fuel>0?supply.steam():0);if(station.loadUsed+demand>capacity)return false;
+        int fired=Math.max(0,station.loadUsed+demand-supply.free())-Math.max(0,station.loadUsed-supply.free());
+        long burn=fired<=0?0:Math.max(1,Math.round(16d*fired*Math.clamp(share,0d,10d)));
+        if(station.fuel<burn)return false;
         station.loadUsed+=demand;station.fuel-=burn;station.setChanged();return true;
     }
     public static boolean draw(ServerLevel level,BlockPos consumer,int kilowatts){return draw(level,consumer,kilowatts,1);}
+    // ---- Built plant: a furnace stack and a lead chamber are laid up, not set down ------------------------------------
+    private static final Direction[] AROUND={Direction.NORTH,Direction.EAST,Direction.SOUTH,Direction.WEST};
+    /** The widest a shaft may be inside its lining, in cells of one course: five across. */
+    private static final int SHAFT_CELLS=25;
+    /** Height of the tallest firebrick-lined shaft within four blocks: a hollow one to five blocks across, standing on a
+     *  firebrick hearth, with firebrick all round it at every course. The lining is what holds the heat; what is built
+     *  outside it is the builder's business, and the shaft may narrow or widen as it rises. A course with a gap in it (a
+     *  tuyere, a tap hole, a charging door) ends the measure, so those go in the hearth course's outer wall or above the
+     *  lining. */
+    public static int shaft(ServerLevel level,BlockPos centre){
+        Block brick=plant("firebrick");int tallest=0;var measured=new HashSet<BlockPos>();
+        for(BlockPos pos:BlockPos.betweenClosed(centre.offset(-4,-4,-4),centre.offset(4,4,4))){
+            if(!level.getBlockState(pos).is(brick)||measured.contains(pos.above())||!hollow(level,pos.above()))continue;
+            var course=course(level,pos.above(),brick);if(course==null)continue;
+            measured.addAll(course);
+            boolean hearth=true;for(BlockPos cell:course)if(!level.getBlockState(cell.below()).is(brick)){hearth=false;break;}
+            if(!hearth)continue;
+            int height=0;
+            while(course!=null&&height<32){
+                height++;BlockPos up=null;
+                for(BlockPos cell:course){if(!hollow(level,cell.above())){up=null;break;}up=cell.above();}
+                course=up==null?null:course(level,up,brick);
+            }
+            tallest=Math.max(tallest,height);
+        }
+        return tallest;
+    }
+    /** The hollow of one course of a shaft, from any cell of it; null unless firebrick closes it all the way round. */
+    private static HashSet<BlockPos> course(ServerLevel level,BlockPos start,Block brick){
+        var cells=new HashSet<BlockPos>();var queue=new ArrayDeque<BlockPos>();cells.add(start.immutable());queue.add(start.immutable());
+        while(!queue.isEmpty()){
+            BlockPos at=queue.poll();
+            for(Direction side:AROUND){
+                BlockPos next=at.relative(side);if(cells.contains(next))continue;
+                if(hollow(level,next)){if(cells.size()>=SHAFT_CELLS)return null;cells.add(next);queue.add(next);}
+                else if(!level.getBlockState(next).is(brick))return null;
+            }
+        }
+        return cells;
+    }
+    private static boolean hollow(ServerLevel level,BlockPos pos){return level.getBlockState(pos).getCollisionShape(level,pos).isEmpty();}
+    /** Cubic metres inside the largest sealed chamber lined with lead sheet within five blocks: an empty space with lead
+     *  on every side of it, above and below. Acid gas eats anything else it can reach. */
+    public static int chamber(ServerLevel level,BlockPos centre){
+        Block lead=plant("lead_chamber");var seen=new HashSet<BlockPos>();int largest=0;
+        for(BlockPos pos:BlockPos.betweenClosed(centre.offset(-5,-5,-5),centre.offset(5,5,5))){
+            if(!level.getBlockState(pos).is(lead))continue;
+            for(Direction direction:Direction.values()){
+                BlockPos start=pos.relative(direction);if(seen.contains(start)||!hollow(level,start))continue;
+                var inside=new HashSet<BlockPos>();var queue=new ArrayDeque<BlockPos>();inside.add(start);queue.add(start);boolean sealed=true;
+                while(!queue.isEmpty()&&sealed){
+                    BlockPos at=queue.poll();
+                    for(Direction side:Direction.values()){
+                        BlockPos next=at.relative(side);if(inside.contains(next))continue;
+                        if(level.getBlockState(next).is(lead))continue;
+                        if(!hollow(level,next)||inside.size()>=216){sealed=false;break;}
+                        inside.add(next);queue.add(next);
+                    }
+                }
+                seen.addAll(inside);if(sealed)largest=Math.max(largest,inside.size());
+            }
+        }
+        return largest;
+    }
     /** Roofed working floor joined to the works: cells at its level with solid ground beneath, standing room or plant on
      * them, and cover overhead. Machines stand on floor too. Counting stops once {@code enough} is found. */
     public static int floor(ServerLevel level,BlockPos origin,int enough){
@@ -124,7 +258,9 @@ public final class Facility {
         return area;
     }
     // ---- Cleanroom --------------------------------------------------------------------------------------
-    public record Cleanroom(List<String> faults,boolean doorOpen,int unsuited,int floorArea,int filters){}
+    public record Cleanroom(List<String> faults,boolean doorOpen,int unsuited,int floorArea,int filters,java.util.Set<BlockPos> inside){}
+    /** Fabrication machines that work on the bare wafer: they must stand inside the clean room itself. Pumps and water plant may stand outside it. */
+    public static final java.util.Set<String> CLEAN_PLANT=java.util.Set.of("lithography_stepper","diffusion_furnace","wire_bonder");
     private static boolean interior(ServerLevel level,BlockPos pos,BlockState state){
         if(state.isAir()||state.getCollisionShape(level,pos).isEmpty()&&!(state.getBlock() instanceof DoorBlock))return true;
         Block block=state.getBlock();if(block instanceof WorksBlock)return true;
@@ -144,7 +280,7 @@ public final class Facility {
                 inside.add(next);queue.add(next);
             }
         }
-        if(leak){faults.add("the room is not sealed (or is larger than 15 x 15 x 7)");return new Cleanroom(faults,false,0,0,0);}
+        if(leak){faults.add("the room is not sealed (or is larger than 15 x 15 x 7)");return new Cleanroom(faults,false,0,0,0,java.util.Set.of());}
         int minX=Integer.MAX_VALUE,minY=Integer.MAX_VALUE,minZ=Integer.MAX_VALUE,maxX=Integer.MIN_VALUE,maxY=Integer.MIN_VALUE,maxZ=Integer.MIN_VALUE;
         for(BlockPos pos:inside){minX=Math.min(minX,pos.getX());maxX=Math.max(maxX,pos.getX());minY=Math.min(minY,pos.getY());maxY=Math.max(maxY,pos.getY());minZ=Math.min(minZ,pos.getZ());maxZ=Math.max(maxZ,pos.getZ());}
         int dx=maxX-minX+1,dy=maxY-minY+1,dz=maxZ-minZ+1,area=dx*dz;
@@ -164,7 +300,7 @@ public final class Facility {
         if(doors==0)faults.add("no iron door: a cleanroom is entered through a closed airlock door");
         int unsuited=0;var suit=SurvivalContent.item("cleanroom_suit");
         for(LivingEntity person:level.getEntitiesOfClass(LivingEntity.class,new AABB(minX,minY,minZ,maxX+1,maxY+1,maxZ+1),SurvivalApi::isHumanoid))if(person.isAlive()&&!person.getItemBySlot(EquipmentSlot.CHEST).is(suit)&&!SurvivalApi.exempt(person))unsuited++;
-        return new Cleanroom(faults,open,unsuited,area,filters);
+        return new Cleanroom(faults,open,unsuited,area,filters,inside);
     }
     // ---- A works' whole site ------------------------------------------------------------------------------
     /** Everything the selected recipe needs from the site that is not there. Cleanliness is tracked by the works itself. */
@@ -172,6 +308,8 @@ public final class Facility {
         var missing=new ArrayList<String>();BlockPos pos=works.getBlockPos();
         // Finished goods with nowhere to go: the floor is full, and work stops until they are carried away.
         if(Yard.full(works,recipe))missing.add("room for the finished goods: "+Ledger.count(works.products,recipe.output())+" lie on the works floor; collect them, or have a store within "+Yard.REACH+" blocks with room to take them");
+        // The heaviest piece the job handles must be liftable by the gear at hand.
+        if(recipe.attended()){var lift=Crews.lift(level,pos,works.recipe,recipe);if(lift.fault()!=null)missing.add(lift.fault());}
         for(String need:recipe.needs()){
             int colon=need.indexOf(':');String kind=colon<0?need:need.substring(0,colon),argument=colon<0?"":need.substring(colon+1);
             switch(kind){
@@ -181,8 +319,17 @@ public final class Facility {
                 case "blast"->{if(!water(level,pos,4)&&nearest(level,pos,plant("stationary_engine"),6)==null)missing.add("blast: a water wheel (water within four blocks) or a stationary engine");}
                 case "engine"->{String fault=engine(level,pos);if(!fault.isEmpty())missing.add(fault);}
                 case "chimney"->{int height=chimney(level,pos),required=Integer.parseInt(argument);if(height<required)missing.add("a chimney stack at least "+required+" high within three blocks, open to the sky (tallest is "+height+")");}
-                case "firebrick","lead_chamber"->{int have=count(level,pos,plant(kind),3),required=Integer.parseInt(argument);if(have<required)missing.add(required+" "+kind.replace('_',' ')+" blocks within three blocks (has "+have+")");}
-                case "equip"->{if(nearest(level,pos,plant(argument),5)==null)missing.add("a "+argument.replace('_',' ')+" within five blocks");}
+                case "firebrick"->{int required=(Integer.parseInt(argument)+7)/8,have=shaft(level,pos);if(have<required)missing.add("a furnace stack within four blocks: a hollow shaft on a firebrick hearth, lined with firebrick on all four sides for "+required+" courses (the tallest is "+have+")");}
+                case "lead_chamber"->{int required=Integer.parseInt(argument),have=chamber(level,pos);if(have<required)missing.add("a lead chamber within five blocks: an empty space of at least "+required+" cubic metres sealed on every side with lead sheet (the largest is "+have+")");}
+                case "equip"->{
+                    Block machine=plant(argument);String name=machine.getName().getString();
+                    if(nearest(level,pos,machine,5)==null)missing.add("a "+name+" within five blocks, whole and with room for all of it");
+                    else if(recipe.needs().contains("cleanroom")&&CLEAN_PLANT.contains(argument)&&works.cleanFaults.isEmpty()){
+                        boolean inside=false;
+                        for(BlockPos at:BlockPos.betweenClosed(pos.offset(-5,-5,-5),pos.offset(5,5,5))){BlockState state=level.getBlockState(at);if(state.is(machine)&&MachineBlock.sound(level,at,state)&&works.cleanInside.contains(at)){inside=true;break;}}
+                        if(!inside)missing.add("the "+name+" must stand inside the cleanroom with the works, not outside its wall");
+                    }
+                }
                 case "electric"->{
                     WorksEntity station=station(level,pos);
                     if(station==null)missing.add("a cable duct run to a power station switchboard");

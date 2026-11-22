@@ -74,19 +74,18 @@ public final class ControllerGameTests {
         var actor=h.spawn(EntityTypes.VILLAGER,new BlockPos(1,2,1));actor.setNoAi(true);SurvivalApi.enroll(actor);actor.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(SurvivalContent.item("knapped_stone_hoe")));var pos=h.absolutePos(new BlockPos(2,1,1));h.getLevel().setBlock(pos,Blocks.DIRT.defaultBlockState(),3);h.getLevel().setBlock(pos.above(),Blocks.AIR.defaultBlockState(),3);
         h.assertTrue(WorldActions.start(actor,"till",pos).success(),"The first-day custom stone hoe must prepare soil for an NPC");for(int i=0;i<250;i++){actor.tickCount++;WorldActions.tick(actor);}h.assertTrue(h.getLevel().getBlockState(pos).is(Blocks.FARMLAND),"Timed hoe work must create actual farmland");h.assertTrue(actor.getMainHandItem().getDamageValue()==1,"Tilling must consume one tool durability");actor.discard();h.succeed();
     }
-    public static void gatherTimed(GameTestHelper h) {
+    public static void gatherAtOnce(GameTestHelper h) {
         var actor=h.spawn(EntityTypes.VILLAGER,new BlockPos(1,2,1));actor.setNoAi(true);SurvivalApi.enroll(actor);
         var pos=h.absolutePos(new BlockPos(2,2,1));h.getLevel().setBlock(pos.below(),Blocks.DIRT.defaultBlockState(),3);h.getLevel().setBlock(pos,SurvivalContent.LOOSE_STONES.get().defaultBlockState(),3);
-        h.assertTrue(WorldActions.start(actor,"gather",pos).success(),"Enrolled NPC must be able to gather a real patch");
-        h.assertTrue(h.getLevel().getBlockState(pos).is(SurvivalContent.LOOSE_STONES.get()),"Starting work must not instantly grant resources");
         var state=SurvivalApi.state(actor);state.anatomy[SurvivalState.Part.BRAIN.ordinal()]=0;SurvivalApi.save(actor,state);
-        for(int i=0;i<100;i++){actor.tickCount++;WorldActions.tick(actor);}
-        h.assertTrue(h.getLevel().getBlockState(pos).is(SurvivalContent.LOOSE_STONES.get()),"Mental incapacity must pause NPC labor");
+        h.assertTrue(!WorldActions.start(actor,"gather",pos).success()&&h.getLevel().getBlockState(pos).is(SurvivalContent.LOOSE_STONES.get()),"Mental incapacity must stop an NPC gathering");
         state.anatomy[SurvivalState.Part.BRAIN.ordinal()]=100;SurvivalApi.save(actor,state);
-        for(int i=0;i<100;i++){actor.tickCount++;WorldActions.tick(actor);}
-        h.assertTrue(h.getLevel().isEmptyBlock(pos),"Actual supplied loaded work ticks must finish gathering");
+        var done=WorldActions.start(actor,"gather",pos);
+        h.assertTrue(done.success()&&done.message().startsWith("Gathered 3")&&h.getLevel().isEmptyBlock(pos)&&!WorldActions.inspectJob(actor).get("active").getAsBoolean(),"An enrolled NPC picks a real patch up at once, with no job left running: "+done.message());
+        h.assertTrue(h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,new net.minecraft.world.phys.AABB(pos).inflate(3),e->e.getItem().is(SurvivalContent.item("loose_stone"))).stream().mapToInt(e->e.getItem().getCount()).sum()==3,"What an NPC gathers lies at its feet for its pack");
         h.assertTrue(SurvivalApi.state(actor).hunger<100,"Gathering must expend hunger");actor.discard();h.succeed();
     }
+
     public static void mineValidated(GameTestHelper h) {
         var actor=h.spawn(EntityTypes.VILLAGER,new BlockPos(1,2,1));actor.setNoAi(true);SurvivalApi.enroll(actor);
         var pos=h.absolutePos(new BlockPos(2,2,1));h.getLevel().setBlock(pos,Blocks.IRON_ORE.defaultBlockState(),3);

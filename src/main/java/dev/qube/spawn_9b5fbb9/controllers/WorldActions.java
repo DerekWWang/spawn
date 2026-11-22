@@ -63,6 +63,8 @@ public final class WorldActions {
         TESTS.register("unreal_effects",()->UnrealGameTests::unrealEffects);
         TESTS.register("environment_winter_harvest",()->IrrigationGameTests::winterHarvest);
         TESTS.register("skill_native_left_gather",()->NativeForageGameTests::leftGather);
+        TESTS.register("forage_standing_plants",()->NativeForageGameTests::standingPlants);
+        TESTS.register("forage_bast_only_when_peeled",()->NativeForageGameTests::bastOnce);
         TESTS.register("skill_native_fruit_paths",()->NativeForageGameTests::fruitHarvestAndDismantle);
         TESTS.register("skill_native_berry_timing",()->SkillActionGameTests::nativeBerryTiming);
         TESTS.register("skill_station_cancel_surface",()->SkillActionGameTests::stationCancelSurface);
@@ -87,7 +89,7 @@ public final class WorldActions {
         TESTS.register("controller_sow_physical_seed",()->ControllerGameTests::sowPhysicalSeed);
         TESTS.register("controller_frost_harvest",()->ControllerGameTests::frostHarvest);
         TESTS.register("controller_bootstrap_hoe",()->ControllerGameTests::bootstrapHoe);
-        TESTS.register("controller_gather_timed",()->ControllerGameTests::gatherTimed);
+        TESTS.register("controller_gather_at_once",()->ControllerGameTests::gatherAtOnce);
         TESTS.register("controller_mine_validated",()->ControllerGameTests::mineValidated);
         TESTS.register("controller_mine_drops_wear",()->ControllerGameTests::mineDropsAndWear);
         TESTS.register("controller_craft_shared_supplies",()->ControllerGameTests::craftSharedSupplies);
@@ -103,7 +105,7 @@ public final class WorldActions {
         TESTS.getEntries().forEach(t->event.registerTest(t.getId(),new FunctionGameTestInstance(t.unwrapKey().orElseThrow(),data)));
     }
     public static void init(){
-        NeoForge.EVENT_BUS.addListener(WorldActions::onTick);NeoForge.EVENT_BUS.addListener(WorldActions::death);NeoForge.EVENT_BUS.addListener(WorldActions::commands);NeoForge.EVENT_BUS.addListener(WorldActions::nativeResource);NeoForge.EVENT_BUS.addListener(WorldActions::resourceSpeed);
+        NeoForge.EVENT_BUS.addListener(WorldActions::onTick);NeoForge.EVENT_BUS.addListener(WorldActions::death);NeoForge.EVENT_BUS.addListener(WorldActions::commands);NeoForge.EVENT_BUS.addListener(WorldActions::nativeResource);NeoForge.EVENT_BUS.addListener(WorldActions::resourceSpeed);dev.qube.spawn_9b5fbb9.content.Forage.init();
     }
     private static void nativeResource(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock event){
         if(!(event.getLevel() instanceof ServerLevel)||SurvivalApi.exempt(event.getEntity()))return;var state=event.getLevel().getBlockState(event.getPos());if(!(state.getBlock() instanceof GroundResourceBlock)&&!(state.getBlock() instanceof FruitTreeBlock)&&!miningMaterial(state))return;
@@ -140,7 +142,7 @@ public final class WorldActions {
         }
         switch(operation){
             case "irrigate":return SeasonalCrops.irrigable(level,pos)&&Pottery.waterUnits(seed)>0&&!ItemAging.data(seed).getBooleanOr("sealed",false)?"":"Target prepared farmland while holding an open water pot";
-            case "gather":return state.getBlock() instanceof GroundResourceBlock source?source.harvestable(actor)?"":"This plant is outside its harvest season":"Target is not a hand-gatherable patch";
+            case "gather":return state.getBlock() instanceof GroundResourceBlock source?source.harvestable(actor)?"":"This plant is outside its harvest season":dev.qube.spawn_9b5fbb9.content.Forage.gives(state)?"":"Nothing here to gather by hand";
             case "harvest":{
                 if(state.getBlock() instanceof FruitTreeBlock)return ((FruitTreeBlock)state.getBlock()).harvestable(actor,pos)?"":"Tree is juvenile, out of season, or already harvested";
                 if(!SeasonalCrops.requiresCalendarTick(state)&&!state.is(Blocks.MELON)&&!state.is(Blocks.PUMPKIN))return "Target has no declared crop harvest";
@@ -211,7 +213,8 @@ public final class WorldActions {
         var level=(ServerLevel)actor.level();var seed=actor.getItemInHand(hand);
         if(operation.equals("lay_track"))actor.getPersistentData().putString("survivalRailAxis",actor.getDirection().getAxis()==Direction.Axis.X?"x":"z");
         invalid=validate(actor,operation,target,seed,hand);if(!invalid.isEmpty())return result(false,invalid);
-        var state=level.getBlockState(target);double ticks=switch(operation){case "gather"->40;case "harvest","irrigate"->60;case "till"->100;case "sow"->60;case "lay_track"->dev.qube.spawn_9b5fbb9.transport.Railway.LAY_TICKS;default->Math.max(30,Math.ceil(state.getDestroySpeed(level,target)*30/Math.max(1,seed.getDestroySpeed(state))));};
+        if(operation.equals("gather"))return pickUp(actor,target);
+        var state=level.getBlockState(target);double ticks=switch(operation){case "gather"->1;case "harvest","irrigate"->60;case "till"->100;case "sow"->60;case "lay_track"->dev.qube.spawn_9b5fbb9.transport.Railway.LAY_TICKS;default->Math.max(30,Math.ceil(state.getDestroySpeed(level,target)*30/Math.max(1,seed.getDestroySpeed(state))));};
         var job=baseJob(actor,operation,target,ticks);job.putString("block",blockId(state));job.putString("hand",hand.name());
         Skill skill=operation.equals("gather")?Skill.FORAGING:operation.equals("till")||operation.equals("sow")||operation.equals("irrigate")?Skill.FARMING:operation.equals("harvest")?SeasonalCrops.harvestSkill(level,target,state):operation.equals("mine")&&miningMaterial(state)?Skill.MINING:operation.equals("lay_track")?Skill.CONSTRUCTION:null;if(skill!=null)job.putString("skill",skill.name());
         // The tool is held to only where it does the work: tilling, a block that needs one, or one it speeds. Sand dug
@@ -220,6 +223,21 @@ public final class WorldActions {
         if(operation.equals("sow"))putStack(actor,job,"seed",seed.split(1));
         if(operation.equals("irrigate"))putStack(actor,job,"vessel",seed.split(1));
         actor.getPersistentData().put(KEY,job);return result(true,"Started "+operation+"; "+(long)ticks+" base loaded work ticks");
+    }
+    /** The practice a gathering is worth: what two seconds of it used to teach. */
+    private static final long GATHER_PRACTICE=40;
+    /** Gathering is a pick-up, not a job: a stone, a stick or a handful of fibre is taken at once and goes into the pack.
+     *  It still costs the stoop (a little hunger) and teaches foraging. */
+    private static SurvivalApi.ActionResult pickUp(LivingEntity actor,BlockPos target){
+        var level=(ServerLevel)actor.level();String what=level.getBlockState(target).getBlock().getName().getString();List<ItemStack> got;
+        COMPLETING.add(actor);try{got=dev.qube.spawn_9b5fbb9.content.Forage.take(actor,target);}finally{COMPLETING.remove(actor);}
+        if(got.isEmpty())return result(false,"Nothing could be gathered from the "+what+": move within reach of it");
+        var said=new ArrayList<String>();for(ItemStack stack:got){said.add(stack.getCount()+" "+stack.getHoverName().getString());SurvivalApi.give(actor,stack);}
+        LaborGuard.worked(actor);var body=SurvivalApi.state(actor);body.hunger=Math.max(0,body.hunger-.0005*GATHER_PRACTICE);SurvivalApi.save(actor,body);SurvivalApi.syncFood(actor,body);
+        // Practice is the time spent at it: a hand snatching five times a second learns no faster than one that stoops once.
+        long since=level.getGameTime()-actor.getPersistentData().getLongOr("survivalGatherAt",Long.MIN_VALUE/2);actor.getPersistentData().putLong("survivalGatherAt",level.getGameTime());
+        SkillApi.awardWork(actor,Skill.FORAGING,since<0?GATHER_PRACTICE:Math.clamp(since,1L,GATHER_PRACTICE),1);actor.getPersistentData().putString("survivalLastJob","Completed gather");
+        return result(true,"Gathered "+String.join(", ",said));
     }
     private static CompoundTag baseJob(LivingEntity actor,String operation,BlockPos target,double ticks){
         var job=new CompoundTag();job.putString("operation",operation);job.putLong("pos",target.asLong());job.putString("dimension",actor.level().dimension().identifier().toString());job.putDouble("required",ticks);job.putDouble("progress",0);job.putString("status","working");return job;
@@ -300,7 +318,7 @@ public final class WorldActions {
                     useful=SeasonalCrops.irrigate(level,pos,.35);if(useful)Pottery.consumeWater(vessel);
                     job.remove("vessel");SurvivalApi.give(actor,vessel);completed=true;break;
                 }
-                case "gather":completed=((GroundResourceBlock)level.getBlockState(pos).getBlock()).completeGather(actor,pos);break;
+                case "gather":{var got=dev.qube.spawn_9b5fbb9.content.Forage.take(actor,pos);completed=!got.isEmpty();for(ItemStack stack:got)SurvivalApi.give(actor,stack);break;}
                 case "harvest":{
                     var before=level.getBlockState(pos);if(before.getBlock() instanceof FruitTreeBlock tree){completed=tree.completeHarvest(actor,pos);break;}
                     // Reconcile accumulated suitable days and frost before consulting the actual block/drop events.

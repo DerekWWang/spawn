@@ -43,10 +43,9 @@ public final class Industry {
      *  @param needs site requirements checked by {@link Facility}: roof, water, blast, engine, electric, cleanroom,
      *               floor:N, chimney:N, firebrick:N, lead_chamber:N, equip:&lt;block&gt;.
      *  @param load electrical demand in kilowatts while the work is in hand.
-     *  @param minWorkers the gang the job cannot be done with fewer of: a blast furnace is charged, tapped and cast by
-     *               several hands at once, and one man alone does none of it, however long he stays. */
+     *  Who must be at the job at once, and why, is {@link Crews}: places are made for its whole gang. */
     public record Recipe(String station,Map<String,Integer> inputs,String output,int amount,Map<String,Integer> byproducts,long ticks,
-                         Skill skill,int minimumSkill,boolean attended,boolean heated,boolean powered,int maxWorkers,double practice,List<String> needs,int load,int minWorkers){
+                         Skill skill,int minimumSkill,boolean attended,boolean heated,boolean powered,int maxWorkers,double practice,List<String> needs,int load){
         public boolean electric(){return needs.contains("electric");}
         /** Electric processes draw from the power station; everything else burns its own fuel on site. */
         public boolean burnsFuel(){return (heated||powered)&&!electric();}
@@ -66,10 +65,9 @@ public final class Industry {
     }
     private static String out(String id){return id.indexOf(':')>=0?id:M+id;}
     private static Recipe build(String station,String output,int amount,Map<String,Integer> byproducts,long ticks,Skill skill,int minimum,boolean attended,Map<String,Integer> inputs,String... extra){
-        var needs=new ArrayList<>(SITE.get(station));int load=0,crew=-1,least=1;
+        var needs=new ArrayList<>(SITE.get(station));int load=0,crew=-1;
         for(String need:extra){
             if(need.startsWith("crew:")){crew=Integer.parseInt(need.substring(5));continue;}
-            if(need.startsWith("min_crew:")){least=Integer.parseInt(need.substring(9));continue;}
             if(need.startsWith("electric")){load=Math.max(load,need.indexOf(':')>0?Integer.parseInt(need.substring(need.indexOf(':')+1)):10);need="electric";}
             // A stricter count replaces the default for the same plant.
             final String wanted=need,prefix=need.indexOf(':')>0&&!need.startsWith("equip:")?need.substring(0,need.indexOf(':')+1):"";
@@ -79,9 +77,7 @@ public final class Industry {
         if(needs.contains("electric")&&load==0)load=10;
         boolean heated=station.equals("foundry")||station.equals("chemical_works"),powered=station.equals("machine_shop");
         int workers=!attended?0:crew>0?crew:station.equals("assembly_yard")?8:station.equals("workshop")||station.equals("powder_mill")?2:station.equals("foundry")?8:3;
-        // Room is made at the job for at least its whole gang.
-        if(attended)workers=Math.max(workers,least);
-        return new Recipe(station,inputs,out(output),amount,byproducts,ticks,skill,minimum,attended,heated,powered,workers,attended&&skill!=null?25:0,List.copyOf(needs),load,attended?least:0);
+        return new Recipe(station,inputs,out(output),amount,byproducts,ticks,skill,minimum,attended,heated,powered,workers,attended&&skill!=null?25:0,List.copyOf(needs),load);
     }
     /** Attended manual or machine work; {@code hours} are man-hours. */
     private static void make(String key,String station,String output,int amount,double hours,Skill skill,int minimum,Map<String,Integer> inputs,String... needs){
@@ -93,12 +89,12 @@ public final class Industry {
     /** Unattended chemistry or biology: only elapsed days do the work. */
     private static void passive(String key,String station,String output,int amount,double days,Map<String,Integer> inputs){
         Recipe r=build(station,output,amount,Map.of(),Math.round(days*24000),null,0,false,inputs);
-        DEFAULTS.put(key,new Recipe(r.station,r.inputs,r.output,r.amount,r.byproducts,r.ticks,null,0,false,false,false,0,0,List.of("roof"),0,0));
+        DEFAULTS.put(key,new Recipe(r.station,r.inputs,r.output,r.amount,r.byproducts,r.ticks,null,0,false,false,false,0,0,List.of("roof"),0));
     }
     /** A firing or coking that runs by the clock once it is charged: the fire does the work, not the hands. */
     private static void burn(String key,String station,String output,int amount,Map<String,Integer> byproducts,double days,Map<String,Integer> inputs){
         Recipe r=build(station,output,amount,byproducts,Math.round(days*24000),null,0,false,inputs);
-        DEFAULTS.put(key,new Recipe(r.station,r.inputs,r.output,r.amount,r.byproducts,r.ticks,null,0,false,false,false,0,0,r.needs,0,0));
+        DEFAULTS.put(key,new Recipe(r.station,r.inputs,r.output,r.amount,r.byproducts,r.ticks,null,0,false,false,false,0,0,r.needs,0));
     }
     // Units throughout: metals, minerals and chemicals 1 item = 1 kg; solid fuels (coal, coke, charcoal) one 25 kg sack; wire one
     // metre; liquids one litre; bricks one brick; block items (logs, planks, stone, sand, glass, firebrick) their real volume.
@@ -123,7 +119,12 @@ public final class Industry {
         make("powder_charge","workshop","powder_charge",16,.5,E,0,bill(V+"gunpowder",8,"fiber_cloth",1));
         make("powder_mill","workshop","powder_mill",1,200,C,8,bill(V+"stone",2,"#minecraft:planks",8,"bronze_ingot",40,"cordage",8));
         make("chimney","workshop","chimney",1,8,C,4,bill(V+"brick",500,"quicklime",50,V+"sand",1));
-        make("lead_chamber","workshop","lead_chamber",1,40,C,6,bill("lead_ingot",400,"#minecraft:planks",4));
+        // Lead sheet on a timber frame, a square metre of chamber wall: 3 mm sheet is 34 kg to the square metre.
+        make("lead_chamber","workshop","lead_chamber",1,3,C,6,bill("lead_ingot",40,"#minecraft:planks",1));
+        // Sheerlegs: two ten-metre spars lashed at the head, guyed, with a crab winch geared forty to one and a three-part fall.
+        make("sheerlegs","workshop","sheerlegs",1,24,C,4,bill("#minecraft:logs",2,"cordage",20,V+"iron_ingot",30,"metal_rivet",10));
+        // A set of four wrought-iron screw jacks of ten tonnes each, the screws cut by hand with taps and dies, on timber pads.
+        make("screw_jacks","workshop","screw_jacks",1,40,S,8,bill(V+"iron_ingot",160,"#minecraft:planks",1));
         // A lead-sheathed main: six kilograms of copper to the metre, wrapped and tarred.
                 make("power_cable","workshop","power_cable",1,1,E,4,bill(V+"copper_ingot",6,"insulated_wire",2,"lead_ingot",8,"coal_tar",1));
         make("cleanroom_suit","workshop","cleanroom_suit",1,6,W,8,bill("clean_cloth",6,"cordage",1));
@@ -138,20 +139,20 @@ public final class Industry {
         // 75:15:10 by weight. Charcoal comes by the 25 kg sack, so a mill charge is 125 kg of saltpetre and 17 of sulfur to one sack.
                 make("gunpowder","powder_mill",V+"gunpowder",166,50,E,4,bill("saltpeter",125,V+"charcoal",1,"sulfur",17));
         // --- Foundry (firebrick hearth, flue, floor): steel in crucibles, the blast furnace, gun founding, cupellation.
-        make("crucible_steel","foundry","steel_ingot",30,12,S,14,bill(V+"iron_ingot",30,V+"charcoal",1),"crew:3","min_crew:2");
-        make("pig_iron_charcoal","foundry","pig_iron",1000,192,S,10,bill("roasted_iron",1800,V+"charcoal",60,"quicklime",120),"firebrick:24","chimney:8","blast","min_crew:5");
-        make("cannon_barrel","foundry","cannon_barrel",1,300,S,14,bill("bronze_ingot",400,V+"clay_ball",60,V+"sand",1),"min_crew:6");
-        make("iron_cannon_barrel","foundry","cannon_barrel",1,250,S,12,bill("pig_iron",900,V+"clay_ball",60,V+"sand",1),"firebrick:24","chimney:8","min_crew:6");
-        make("bombard_barrel","foundry","bombard_barrel",1,1500,S,12,bill(V+"iron_ingot",1500,V+"charcoal",40),"min_crew:4");
+        make("crucible_steel","foundry","steel_ingot",30,12,S,14,bill(V+"iron_ingot",30,V+"charcoal",1),"crew:3");
+        make("pig_iron_charcoal","foundry","pig_iron",1000,192,S,10,bill("roasted_iron",1800,V+"charcoal",60,"quicklime",120),"firebrick:24","chimney:8","blast");
+        make("cannon_barrel","foundry","cannon_barrel",1,300,S,14,bill("bronze_ingot",400,V+"clay_ball",60,V+"sand",1));
+        make("iron_cannon_barrel","foundry","cannon_barrel",1,250,S,12,bill("pig_iron",900,V+"clay_ball",60,V+"sand",1),"firebrick:24","chimney:8");
+        make("bombard_barrel","foundry","bombard_barrel",1,1500,S,12,bill(V+"iron_ingot",1500,V+"charcoal",40));
         // Ore by the tonne: calcining kilns and reverberatory hearths instead of the hand bloomery.
         make("calcine_iron_ore","foundry","roasted_iron",3000,60,S,2,bill("hematite",3200,"#minecraft:logs",2));
-        make("smelt_copper_ore","foundry",V+"copper_ingot",500,80,S,8,bill("malachite",1000,V+"charcoal",40),"min_crew:2");
+        make("smelt_copper_ore","foundry",V+"copper_ingot",500,80,S,8,bill("malachite",1000,V+"charcoal",40));
         make("smelt_tin_ore","foundry","tin_ingot",150,30,S,8,bill("cassiterite",200,V+"charcoal",12));
         make("smelt_lead_ore","foundry","lead_ingot",240,30,S,6,bill("galena",320,V+"charcoal",8));
-        make("cast_bronze","foundry","bronze_ingot",400,16,S,8,bill(V+"copper_ingot",360,"tin_ingot",40),"min_crew:3");
-        make("cast_round_shot","foundry","round_shot",100,30,S,8,bill("pig_iron",300,V+"clay_ball",20),"firebrick:24","chimney:8","min_crew:2");
+        make("cast_bronze","foundry","bronze_ingot",400,16,S,8,bill(V+"copper_ingot",360,"tin_ingot",40));
+        make("cast_round_shot","foundry","round_shot",100,30,S,8,bill("pig_iron",300,V+"clay_ball",20),"firebrick:24","chimney:8");
         // Forest glass: as much beech ash as sand, and the ash is half a percent of the wood burned for it.
-                make("glass","foundry",V+"glass",44,40,S,6,bill(V+"sand",1,"wood_ash",1200,"#minecraft:logs",6),"crew:2","min_crew:2");
+                make("glass","foundry",V+"glass",44,40,S,6,bill(V+"sand",1,"wood_ash",1200,"#minecraft:logs",6),"crew:2");
         make("glass_panes","foundry",V+"glass_pane",6,3,S,8,bill(V+"glass",1));
         make("blow_bottles","foundry",V+"glass_bottle",90,30,S,8,bill(V+"glass",1));
         // Argentiferous lead holds a few hundred grams of silver to the tonne; the litharge is reduced back to lead.
@@ -178,12 +179,12 @@ public final class Industry {
         // ================= Industrial: coke, steam, machine tools and oil =================
         // One small oven charge: a tonne of coal, three quarters of it back as coke and a twenty-fifth as tar.
         burn("coke","chemical_works","coke",30,bill("coal_tar",40),2,bill(V+"coal",40));
-        make("pig_iron","foundry","pig_iron",2000,192,S,10,bill("roasted_iron",3600,"coke",80,"quicklime",240),"firebrick:24","chimney:8","blast","min_crew:6");
+        make("pig_iron","foundry","pig_iron",2000,192,S,10,bill("roasted_iron",3600,"coke",80,"quicklime",240),"firebrick:24","chimney:8","blast");
         // Bessemer: five tonnes blown in twenty minutes, by a blowing engine and a converter crew.
-        make("steel","foundry","steel_ingot",4500,12,S,14,bill("pig_iron",5000,"coke",24),"firebrick:24","chimney:8","engine","min_crew:5");
+        make("steel","foundry","steel_ingot",4500,12,S,14,bill("pig_iron",5000,"coke",24),"firebrick:24","chimney:8","engine");
         // The puddler burns two thirds of a tonne of coal to the tonne of bar and fettles the hearth with oxide.
-                make("puddle_iron","foundry",V+"iron_ingot",900,60,S,10,bill("pig_iron",1000,V+"coal",16,"roasted_iron",50),"firebrick:24","chimney:8","min_crew:2");
-        make("soda_glass","foundry",V+"glass",45,40,S,6,bill(V+"sand",1,"soda_ash",500,"quicklime",150,V+"coal",60),"crew:2","min_crew:2");
+                make("puddle_iron","foundry",V+"iron_ingot",900,60,S,10,bill("pig_iron",1000,V+"coal",16,"roasted_iron",50),"firebrick:24","chimney:8");
+        make("soda_glass","foundry",V+"glass",45,40,S,6,bill(V+"sand",1,"soda_ash",500,"quicklime",150,V+"coal",60),"crew:2");
         // Coke-oven tar is about three percent phenols.
                 make("phenolic_resin","chemical_works","phenolic_resin",10,6,E,10,bill("coal_tar",250,"methanol",6));
         make("alumina","chemical_works","alumina",270,24,E,12,bill("bauxite",600,"caustic_soda",30));
@@ -191,20 +192,31 @@ public final class Industry {
         make("extract_crude","chemical_works","crude_oil",10,2,E,4,bill("oil_sand",100));
         make("refine_oil","chemical_works","petrol",20,bill("lubricant",10),4,E,8,bill("crude_oil",100),"equip:distillation_column");
         // The first boiler is hammered plate and the first cylinder cast iron bored with hand-built tools.
-        make("boiler","assembly_yard","boiler",1,800,E,8,bill("iron_plate",1200,"metal_rivet",400),"min_crew:4");
-        make("steam_engine","assembly_yard","steam_engine",1,1500,E,10,bill("boiler",1,"pig_iron",1500,"machine_parts",150,"iron_plate",100,V+"copper_ingot",40,"lubricant",10),"min_crew:4");
-        make("steam_boiler","assembly_yard","steam_boiler",1,200,E,8,bill("boiler",1,"firebrick",2,V+"brick",1000,"quicklime",100),"min_crew:2");
-        make("stationary_engine","assembly_yard","stationary_engine",1,300,E,10,bill("steam_engine",1,"pig_iron",200,V+"brick",1000,"quicklime",100),"min_crew:2");
-        make("foundry","assembly_yard","foundry",1,600,C,10,bill(V+"brick",3000,"firebrick",6,V+"clay_ball",100,V+"iron_ingot",200,"quicklime",300),"min_crew:2");
-        make("chemical_works","assembly_yard","chemical_works",1,600,C,10,bill(V+"brick",2000,V+"copper_ingot",300,"lead_ingot",400,V+"glass_bottle",40,"quicklime",200),"min_crew:2");
-        make("distillation_column","assembly_yard","distillation_column",1,400,E,8,bill("iron_plate",1500,V+"copper_ingot",200,"firebrick",2,V+"brick",500),"min_crew:4");
-        make("machine_shop","assembly_yard","machine_shop",1,2000,E,10,bill("pig_iron",4000,"machine_parts",400,"iron_plate",300,V+"brick",2000,V+"leather",16,"lubricant",20),"min_crew:4");
+        make("boiler","assembly_yard","boiler",1,800,E,8,bill("iron_plate",1200,"metal_rivet",400));
+        make("steam_engine","assembly_yard","steam_engine",1,1500,E,10,bill("boiler",1,"pig_iron",1500,"machine_parts",150,"iron_plate",100,V+"copper_ingot",40,"lubricant",10));
+        make("steam_boiler","assembly_yard","steam_boiler",1,200,E,8,bill("boiler",1,"firebrick",2,V+"brick",1000,"quicklime",100));
+        make("stationary_engine","assembly_yard","stationary_engine",1,300,E,10,bill("steam_engine",1,"pig_iron",200,V+"brick",1000,"quicklime",100));
+        make("foundry","assembly_yard","foundry",1,600,C,10,bill(V+"brick",3000,"firebrick",6,V+"clay_ball",100,V+"iron_ingot",200,"quicklime",300));
+        make("chemical_works","assembly_yard","chemical_works",1,600,C,10,bill(V+"brick",2000,V+"copper_ingot",300,"lead_ingot",400,V+"glass_bottle",40,"quicklime",200));
+        make("distillation_column","assembly_yard","distillation_column",1,400,E,8,bill("iron_plate",1500,V+"copper_ingot",200,"firebrick",2,V+"brick",500));
+        // A twenty-tonne travelling crane: two riveted girders spanning the shop on rails, a crab with its hoist, driven by a
+        // square shaft or rope from the shop engine.
+        make("overhead_crane","assembly_yard","overhead_crane",1,600,E,10,bill("iron_plate",8000,"pig_iron",3000,"machine_parts",150,"lubricant",10));
+        // An automatic suction bottle machine (Owens, 1903): a hundred tonnes of rotating arms, moulds and motors.
+        make("bottle_machine","assembly_yard","bottle_machine",1,1500,E,16,bill("steel_plate",3000,"pig_iron",4000,"precision_parts",80,"electric_motor",6,"lubricant",10));
+        make("machine_shop","assembly_yard","machine_shop",1,2000,E,10,bill("pig_iron",4000,"machine_parts",400,"iron_plate",300,V+"brick",2000,V+"leather",16,"lubricant",20));
         // --- Machine shop (roof, engine with boiler, flue and water, forty square metres of floor): rolling, turning, drawing.
-        make("steel_plate","machine_shop","steel_plate",480,4,E,6,bill("steel_ingot",500),"min_crew:3");
-        make("roll_iron_plate","machine_shop","iron_plate",480,4,E,6,bill(V+"iron_ingot",500),"min_crew:3");
+        make("steel_plate","machine_shop","steel_plate",480,4,E,6,bill("steel_ingot",500));
+        make("roll_iron_plate","machine_shop","iron_plate",480,4,E,6,bill(V+"iron_ingot",500));
         make("machined_parts","machine_shop","machine_parts",20,10,E,8,bill("steel_ingot",30));
         make("precision_parts","machine_shop","precision_parts",15,15,E,10,bill("steel_ingot",30,"lubricant",1));
-        make("steel_rail","machine_shop","steel_rail",10,3,E,6,bill("steel_ingot",360),"min_crew:4");
+        make("steel_rail","machine_shop","steel_rail",10,3,E,6,bill("steel_ingot",360));
+        // A differential chain block: an endless chain over two sheaves of nearly equal size, so one hand raises a tonne slowly.
+        make("chain_hoist","machine_shop","chain_hoist",1,10,E,6,bill(V+"iron_ingot",30,"machine_parts",4));
+        // A riveter closing each rivet in one squeeze, driven from a hydraulic accumulator charged by the works engine.
+        make("hydraulic_riveter","machine_shop","hydraulic_riveter",1,60,E,10,bill("pig_iron",800,"steel_ingot",200,"precision_parts",10,"machine_parts",10,"lubricant",2));
+        // Driven rollers either side of the mill that carry the bar to the rolls and take it away.
+        make("roller_table","machine_shop","roller_table",1,80,E,8,bill("pig_iron",1500,"steel_ingot",400,"machine_parts",30,"lubricant",3));
         make("mill_copper_wire","machine_shop","copper_wire",1400,2,E,6,bill(V+"copper_ingot",10));
         make("insulated_wire","machine_shop","insulated_wire",1000,5,E,8,bill("copper_wire",1000,"yarn",10,"coal_tar",5));
         make("lens","machine_shop","lens",8,160,E,14,bill(V+"glass_pane",1,"coal_tar",2));
@@ -213,17 +225,21 @@ public final class Industry {
         make("electric_motor","machine_shop","electric_motor",1,20,E,12,bill("steel_plate",15,"insulated_wire",300,"precision_parts",5,V+"copper_ingot",2));
         // ================= Electrical: dynamos, arc furnaces and electrolysis =================
         // A 35 kW machine is a tonne and a half of iron and eighty kilograms of copper.
-                make("dynamo","assembly_yard","dynamo",1,400,E,12,bill("pig_iron",1000,"steel_plate",300,"insulated_wire",8000,"precision_parts",40,"coke",1),"min_crew:2");
-        make("generator","assembly_yard","generator",1,200,E,12,bill("dynamo",1,"pig_iron",300,"precision_parts",20,"insulated_wire",200,"lubricant",5),"min_crew:2");
-        make("power_station","assembly_yard","power_station",1,200,E,12,bill(V+"copper_ingot",60,"insulated_wire",500,"steel_plate",100,V+"stone",1),"min_crew:2");
-        make("transformer","assembly_yard","transformer",1,80,E,12,bill("steel_plate",120,"insulated_wire",1500,"lubricant",20),"min_crew:2");
-        make("combustion_engine","assembly_yard","combustion_engine",1,600,E,14,bill("pig_iron",200,"steel_ingot",60,"precision_parts",60,"insulated_wire",30,"lead_ingot",8,"sulfuric_acid",2,"rubber",5,"lubricant",5),"min_crew:2");
-        make("arc_furnace","assembly_yard","arc_furnace",1,800,E,14,bill("firebrick",8,"steel_plate",2000,"coke",20,"insulated_wire",500,"transformer",1),"min_crew:3");
-        make("electrolytic_cell","assembly_yard","electrolytic_cell",1,500,E,14,bill("steel_plate",1500,"coke",40,V+"copper_ingot",200,"insulated_wire",300,"firebrick",4),"min_crew:3");
+                make("dynamo","assembly_yard","dynamo",1,400,E,12,bill("pig_iron",1000,"steel_plate",300,"insulated_wire",8000,"precision_parts",40,"coke",1));
+        make("generator","assembly_yard","generator",1,200,E,12,bill("dynamo",1,"pig_iron",300,"precision_parts",20,"insulated_wire",200,"lubricant",5));
+        // A Francis runner in its scroll case with guide vanes and draft tube: set into the foot of a dam (see Hydro).
+        make("francis_turbine","assembly_yard","francis_turbine",1,900,E,12,bill("pig_iron",4000,"steel_plate",1500,"machine_parts",80,"precision_parts",20,"lubricant",10));
+        // A nine-metre multi-bladed rotor with its hub, tail gear and shaft, for the head of a tower.
+        make("wind_rotor","assembly_yard","wind_rotor",1,400,E,10,bill("steel_plate",600,"machine_parts",40,"#minecraft:planks",6,"lubricant",4));
+        make("power_station","assembly_yard","power_station",1,200,E,12,bill(V+"copper_ingot",60,"insulated_wire",500,"steel_plate",100,V+"stone",1));
+        make("transformer","assembly_yard","transformer",1,80,E,12,bill("steel_plate",120,"insulated_wire",1500,"lubricant",20));
+        make("combustion_engine","assembly_yard","combustion_engine",1,600,E,14,bill("pig_iron",200,"steel_ingot",60,"precision_parts",60,"insulated_wire",30,"lead_ingot",8,"sulfuric_acid",2,"rubber",5,"lubricant",5));
+        make("arc_furnace","assembly_yard","arc_furnace",1,800,E,14,bill("firebrick",8,"steel_plate",2000,"coke",20,"insulated_wire",500,"transformer",1));
+        make("electrolytic_cell","assembly_yard","electrolytic_cell",1,500,E,14,bill("steel_plate",1500,"coke",40,V+"copper_ingot",200,"insulated_wire",300,"firebrick",4));
         // Twelve megawatt-hours to the tonne: four hundred kilowatts on the electrodes for over half a day, from a dozen generating sets.
-        make("metallurgical_silicon","foundry","metallurgical_silicon",450,40,E,12,bill(V+"sand",1,"coke",20),"electric:400","equip:arc_furnace","crew:3","min_crew:2");
+        make("metallurgical_silicon","foundry","metallurgical_silicon",450,40,E,12,bill(V+"sand",1,"coke",20),"electric:400","equip:arc_furnace","crew:3");
         // Twelve and a half kilowatt-hours to the kilogram; bone ash is a sixth phosphorus.
-                make("phosphorus","foundry","phosphorus",16,6,E,12,bill(V+"bone_meal",100,V+"sand",1,"coke",2),"electric:100","equip:arc_furnace","crew:3","min_crew:2");
+                make("phosphorus","foundry","phosphorus",16,6,E,12,bill(V+"bone_meal",100,V+"sand",1,"coke",2),"electric:100","equip:arc_furnace","crew:3");
         // A first-generation potline: 25 kWh to the kilogram.
                 make("aluminium","chemical_works","aluminium_ingot",10,7.5,E,14,bill("alumina",20,"coke",1,"cryolite",1),"electric:100","equip:electrolytic_cell");
         // Tungstate leached with soda, precipitated with acid and reduced in electrolytic hydrogen.
@@ -267,26 +283,35 @@ public final class Industry {
         make("server","electronics_works","server",1,30000,E,20,bill("chip",20000,"circuit_board",900,"insulated_wire",60000,"solder",150,"passive_components",45000,"steel_plate",1200,"transformer",12,"display_tube",2,"electric_motor",30,"precision_parts",200),"crew:16");
         // ================= Assembly yard: vehicles and ordnance at their real weights =================
         make("cart","assembly_yard","vehicle:cart",1,40,C,6,bill("vehicle_frame",1,"wooden_wheel",2,"harness",1));
-        make("wagon","assembly_yard","vehicle:wagon",1,120,C,8,bill("vehicle_frame",2,"wooden_wheel",4,"harness",2,"#minecraft:planks",4),"min_crew:2");
+        make("wagon","assembly_yard","vehicle:wagon",1,120,C,8,bill("vehicle_frame",2,"wooden_wheel",4,"harness",2,"#minecraft:planks",4));
         make("chariot","assembly_yard","vehicle:chariot",1,80,C,8,bill("vehicle_frame",1,"wooden_wheel",2,"harness",2,V+"leather",4,"cordage",8));
-        make("trebuchet","assembly_yard","vehicle:trebuchet",1,2000,C,10,bill("#minecraft:logs",16,"#minecraft:planks",16,"cordage",64,V+"iron_ingot",100,V+"cobblestone",4),"min_crew:6");
-        make("cannon","assembly_yard","vehicle:cannon",1,60,E,6,bill("cannon_barrel",1,"gun_carriage",1,"metal_rivet",40),"min_crew:4");
-        make("bombard","assembly_yard","vehicle:bombard",1,200,E,6,bill("bombard_barrel",1,"#minecraft:logs",6,V+"iron_ingot",100,"cordage",16),"min_crew:4");
-        make("field_gun","assembly_yard","vehicle:field_gun",1,3000,E,14,bill("steel_ingot",1000,"precision_parts",60,"wooden_wheel",2,"steel_plate",60),"min_crew:4");
-        make("motor_truck","assembly_yard","vehicle:motor_truck",1,1500,E,14,bill("combustion_engine",1,"steel_ingot",1200,"steel_plate",800,"precision_parts",150,"rubber_tyre",4,"#minecraft:planks",2,V+"glass_pane",2,"lubricant",10),"min_crew:4");
-        make("locomotive","assembly_yard","vehicle:locomotive",1,12000,E,16,bill("steel_ingot",14000,"steel_plate",5000,"pig_iron",3000,"precision_parts",1200,V+"copper_ingot",700,"lubricant",40),"min_crew:10","crew:20");
-        make("rail_wagon","assembly_yard","vehicle:rail_wagon",1,600,E,10,bill("steel_ingot",2500,"pig_iron",1000,"machine_parts",60,"#minecraft:planks",8),"min_crew:4");
-        make("rail_carriage","assembly_yard","vehicle:rail_carriage",1,1500,E,10,bill("steel_ingot",3500,"pig_iron",1200,"machine_parts",80,"#minecraft:planks",16,V+"glass_pane",8,"wool_cloth",8),"min_crew:4");
-        RECIPES=Collections.unmodifiableMap(new LinkedHashMap<>(DEFAULTS));
+        make("trebuchet","assembly_yard","vehicle:trebuchet",1,2000,C,10,bill("#minecraft:logs",16,"#minecraft:planks",16,"cordage",64,V+"iron_ingot",100,V+"cobblestone",4));
+        make("cannon","assembly_yard","vehicle:cannon",1,60,E,6,bill("cannon_barrel",1,"gun_carriage",1,"metal_rivet",40));
+        make("bombard","assembly_yard","vehicle:bombard",1,200,E,6,bill("bombard_barrel",1,"#minecraft:logs",6,V+"iron_ingot",100,"cordage",16));
+        make("field_gun","assembly_yard","vehicle:field_gun",1,3000,E,14,bill("steel_ingot",1000,"precision_parts",60,"wooden_wheel",2,"steel_plate",60));
+        make("motor_truck","assembly_yard","vehicle:motor_truck",1,1500,E,14,bill("combustion_engine",1,"steel_ingot",1200,"steel_plate",800,"precision_parts",150,"rubber_tyre",4,"#minecraft:planks",2,V+"glass_pane",2,"lubricant",10));
+        make("locomotive","assembly_yard","vehicle:locomotive",1,12000,E,16,bill("steel_ingot",14000,"steel_plate",5000,"pig_iron",3000,"precision_parts",1200,V+"copper_ingot",700,"lubricant",40),"crew:20");
+        make("rail_wagon","assembly_yard","vehicle:rail_wagon",1,600,E,10,bill("steel_ingot",2500,"pig_iron",1000,"machine_parts",60,"#minecraft:planks",8));
+        make("rail_carriage","assembly_yard","vehicle:rail_carriage",1,1500,E,10,bill("steel_ingot",3500,"pig_iron",1200,"machine_parts",80,"#minecraft:planks",16,V+"glass_pane",8,"wool_cloth",8));
+        RECIPES=Collections.unmodifiableMap(sized(DEFAULTS));
+    }
+    /** Room at every job for the most hands its gang can want (see {@link Crews}). */
+    private static Map<String,Recipe> sized(Map<String,Recipe> recipes){
+        var out=new LinkedHashMap<String,Recipe>();
+        recipes.forEach((key,r)->{
+            int most=r.attended?Math.max(r.maxWorkers,Crews.most(key,r)):r.maxWorkers;
+            out.put(key,most==r.maxWorkers?r:new Recipe(r.station,r.inputs,r.output,r.amount,r.byproducts,r.ticks,r.skill,r.minimumSkill,r.attended,r.heated,r.powered,most,r.practice,r.needs,r.load));
+        });
+        return out;
     }
     /** Data packs may retune time, yield, skill and bills of material, or add recipes; stations are fixed. */
     public static void reloadDefinitions(JsonObject definitions){
         var replacement=new LinkedHashMap<>(DEFAULTS);
         for(var entry:definitions.entrySet()){
             String key=entry.getKey();var object=ContentDefinitions.object(entry.getValue(),key);
-            ContentDefinitions.fields(object,"station","inputs","output","amount","ticks","skill","minimumSkill","attended","heated","powered","maxWorkers","minWorkers","practice");
+            ContentDefinitions.fields(object,"station","inputs","output","amount","ticks","skill","minimumSkill","attended","heated","powered","maxWorkers","practice");
             Recipe base=DEFAULTS.get(key);
-            if(base==null){if(!object.has("station")||!object.has("inputs")||!object.has("output"))throw new IllegalArgumentException("New industrial recipes need station, inputs and output: "+key);base=new Recipe("",Map.of(),"",1,Map.of(),1000,null,0,true,false,false,1,0,null,0,1);}
+            if(base==null){if(!object.has("station")||!object.has("inputs")||!object.has("output"))throw new IllegalArgumentException("New industrial recipes need station, inputs and output: "+key);base=new Recipe("",Map.of(),"",1,Map.of(),1000,null,0,true,false,false,1,0,null,0);}
             String station=ContentDefinitions.string(object,"station",base.station);if(!IndustrialContent.STATIONS.contains(station))throw new IllegalArgumentException("Unknown works: "+station);
             Map<String,Integer> inputs=base.inputs;
             if(object.has("inputs")){
@@ -304,16 +329,14 @@ public final class Industry {
             if(!skillName.isBlank()&&!skillName.equalsIgnoreCase("none")){try{skill=Skill.valueOf(skillName.toUpperCase(Locale.ROOT));}catch(IllegalArgumentException invalid){throw new IllegalArgumentException("Unknown skill: "+skillName);}}
             boolean attended=ContentDefinitions.bool(object,"attended",base.attended);double practice=ContentDefinitions.number(object,"practice",base.practice,0,2500);
             if(practice>0&&(!attended||skill==null))throw new IllegalArgumentException("Practice requires attended skilled work: "+key);
-            int least=attended?(int)ContentDefinitions.integer(object,"minWorkers",Math.max(1,base.minWorkers),1,64):0;
-            int most=(int)ContentDefinitions.integer(object,"maxWorkers",Math.max(attended?least:0,base.maxWorkers),0,64);
-            if(attended&&most<least)throw new IllegalArgumentException("maxWorkers is below minWorkers: "+key);
+            int most=(int)ContentDefinitions.integer(object,"maxWorkers",Math.max(attended?1:0,base.maxWorkers),0,64);
             replacement.put(key,new Recipe(station,inputs,output,(int)ContentDefinitions.integer(object,"amount",base.amount,1,1000000),base.byproducts,ContentDefinitions.integer(object,"ticks",base.ticks,1,2000000000L),skill,
                 (int)ContentDefinitions.integer(object,"minimumSkill",base.minimumSkill,0,20),attended,ContentDefinitions.bool(object,"heated",base.heated),ContentDefinitions.bool(object,"powered",base.powered),
-                most,practice,base.needs==null?SITE.get(station):base.needs,base.needs==null?(SITE.get(station).contains("electric")?10:0):base.load,least));
+                most,practice,base.needs==null?SITE.get(station):base.needs,base.needs==null?(SITE.get(station).contains("electric")?10:0):base.load));
         }
-        RECIPES=Collections.unmodifiableMap(replacement);
+        RECIPES=Collections.unmodifiableMap(sized(replacement));
     }
-    public static void init(){NeoForge.EVENT_BUS.addListener(Industry::interact);NeoForge.EVENT_BUS.addListener(Industry::commands);NeoForge.EVENT_BUS.addListener(Industry::died);NeoForge.EVENT_BUS.addListener(Industry::loggedOut);NeoForge.EVENT_BUS.addListener(Industry::demolish);}
+    public static void init(){NeoForge.EVENT_BUS.addListener(Industry::interact);NeoForge.EVENT_BUS.addListener(Industry::commands);NeoForge.EVENT_BUS.addListener(Industry::died);NeoForge.EVENT_BUS.addListener(Industry::loggedOut);NeoForge.EVENT_BUS.addListener(Industry::demolish);NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent event)->Hydro.clear());}
     /** The dead hold no place at a works. Once the body is gone the works cannot tell a dead hand from one out of sight, and the place would stay taken for good. */
     private static void died(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event){if(!event.getEntity().level().isClientSide())leave(event.getEntity());}
     private static void loggedOut(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event){leave(event.getEntity());}
@@ -355,7 +378,7 @@ public final class Industry {
         if(works.active&&RECIPES.get(works.recipe)!=null)return fail("A batch is in progress; let it finish before retooling");
         boolean retooled=!recipeId.equals(works.recipe);works.active=false;works.recipe=recipeId;works.progress=0;works.setChanged();
         if(retooled&&actor.level() instanceof ServerLevel level)works.inspect(level,recipe);
-        return ok("Set to "+recipeId+": needs "+describe(recipe.inputs)+" per batch"+(recipe.burnsFuel()?", burns fuel":"")+(recipe.electric()?", draws "+recipe.load+" kW":"")+(recipe.attended?", attended by "+(recipe.skill==null?"any worker":recipe.skill.label().toLowerCase(Locale.ROOT)+" "+recipe.minimumSkill+"+")+(recipe.minWorkers>1?", a gang of at least "+recipe.minWorkers+" at once"+(recipe.skill==null?"":" led by one of that skill"):""):", unattended")+". "+siteLine(works));
+        return ok("Set to "+recipeId+": needs "+describe(recipe.inputs)+" per batch"+(recipe.burnsFuel()?", burns fuel":"")+(recipe.electric()?", draws "+recipe.load+" kW":"")+(recipe.attended?", attended by "+(recipe.skill==null?"any worker":recipe.skill.label().toLowerCase(Locale.ROOT)+" "+recipe.minimumSkill+"+")+(Crews.gangJob(recipeId,recipe)?"; "+gangLine(works,recipeId,recipe):""):", unattended")+". "+siteLine(works));
     }
     private static String describe(Map<String,Integer> bill){var out=new StringJoiner(", ");bill.forEach((id,count)->out.add(count+" "+(id.startsWith("#")?"any "+id.substring(id.indexOf(':')+1):id.substring(id.indexOf(':')+1))));return out.toString();}
     static String ingredientFor(Recipe recipe,String itemId){for(String ingredient:recipe.inputs.keySet())if(Ledger.matches(ingredient,itemId))return ingredient;return null;}
@@ -433,7 +456,8 @@ public final class Industry {
         if(!recipe.attended)return fail("This process runs unattended");
         // A job one man does alone wants a man who knows it. A gang job wants one who knows it to lead, and takes labourers besides.
         boolean qualified=qualified(actor,recipe);
-        if(!qualified&&recipe.minWorkers<=1)return fail("Requires "+recipe.skill.label().toLowerCase(Locale.ROOT)+" level "+recipe.minimumSkill);
+        boolean gang=Crews.gangJob(works.recipe,recipe);
+        if(!qualified&&!gang)return fail("Requires "+recipe.skill.label().toLowerCase(Locale.ROOT)+" level "+recipe.minimumSkill);
         String id=actor.getUUID().toString();
         // A place is held by standing at the work. One who has wandered off, or died, gives it up to whoever comes
         // for it; one who is merely out of sight of the server (asleep in an unloaded house) keeps it.
@@ -441,7 +465,7 @@ public final class Industry {
             net.minecraft.world.entity.Entity found;try{found=level.getEntity(java.util.UUID.fromString(holder));}catch(IllegalArgumentException malformed){works.workers.remove(holder);continue;}
             if(found instanceof LivingEntity absent&&(!absent.isAlive()||absent.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(works.getBlockPos()))>64)){works.workers.remove(holder);absent.getPersistentData().remove("survivalWorksPos");}
         }
-        if(!works.workers.contains(id)&&actor.level() instanceof ServerLevel level&&recipe.skill!=null&&recipe.minWorkers>1){
+        if(!works.workers.contains(id)&&actor.level() instanceof ServerLevel level&&recipe.skill!=null&&gang){
             var placed=new ArrayList<LivingEntity>();
             for(String holder:works.workers)try{if(level.getEntity(java.util.UUID.fromString(holder)) instanceof LivingEntity living)placed.add(living);}catch(IllegalArgumentException malformed){}
             boolean led=placed.stream().anyMatch(hand->qualified(hand,recipe));
@@ -451,9 +475,34 @@ public final class Industry {
         }
         if(!works.workers.contains(id)&&works.workers.size()>=recipe.maxWorkers)return fail("Only "+recipe.maxWorkers+" can work this job at once");
         leave(actor);works.workers.add(id);actor.getPersistentData().putLong("survivalWorksPos",works.getBlockPos().asLong());works.setChanged();
-        return ok((qualified?"":"Joined as a labourer; a "+recipe.skill.label().toLowerCase(Locale.ROOT)+" "+recipe.minimumSkill+"+ hand must lead. ")+"Working "+works.recipe+" ("+works.workers.size()+"/"+recipe.maxWorkers+" hands"+(works.workers.size()<recipe.minWorkers?"; nothing is done until "+recipe.minWorkers+" are at it together":"")+"). Stay within eight blocks; "+progressLine(works,recipe));
+        return ok((qualified?"":"Joined as a labourer; a "+recipe.skill.label().toLowerCase(Locale.ROOT)+" "+recipe.minimumSkill+"+ hand must lead. ")+"Working "+works.recipe+" ("+works.workers.size()+"/"+recipe.maxWorkers+" hands"+(gang?"; "+gangLine(works,works.recipe,recipe):"")+"). Stay within eight blocks; "+progressLine(works,recipe));
+    }
+    /** Who the job needs at once and why, as the site stands. */
+    static String gangLine(WorksEntity works,String key,Recipe recipe){
+        var need=works.need!=null&&key.equals(works.recipe)?works.need:works.getLevel() instanceof ServerLevel level?Crews.need(level,works.getBlockPos(),key,recipe):null;
+        if(need==null)return "a gang of up to "+Crews.most(key,recipe);
+        return "the gang: "+need.describe()+(recipe.skill==null?"":"; the "+need.posts().get(0).name()+" must be "+recipe.skill.label().toLowerCase(Locale.ROOT)+" "+recipe.minimumSkill+"+, the rest may be labourers");
     }
     static boolean qualified(LivingEntity actor,Recipe recipe){return recipe.skill==null||SkillApi.level(actor,recipe.skill)>=recipe.minimumSkill;}
+    /** Banks a blast furnace: a charge of fuel on the hearth, the blast off and the tuyeres stopped with clay. It holds two
+     *  weeks without its gang, and takes six hours of their work to blow in again. Founder's work. */
+    public static ActionResult bank(LivingEntity actor,WorksEntity works){
+        String invalid=reach(actor,works);if(!invalid.isEmpty())return fail(invalid);
+        Recipe recipe=RECIPES.get(works.recipe);if(recipe==null)return fail("Select a recipe first");
+        if(!Crews.BANKABLE.contains(works.recipe))return fail("Only a blast furnace in blast is banked");
+        if(!works.active)return fail("The furnace is not in blast: nothing is charged");
+        if(works.bankedAt>0)return fail("The furnace is already banked");
+        if(!qualified(actor,recipe))return fail("Banking a furnace is the founder's work: requires "+recipe.skill.label().toLowerCase(Locale.ROOT)+" level "+recipe.minimumSkill);
+        long charge=12000L*fuelRate(works.station());
+        if(works.fuel<charge)return fail("Banking takes a charge of fuel on the hearth: "+charge/8000+" sacks of fuel in the bunker (has "+works.fuel/8000+")");
+        works.fuel-=charge;works.bankedAt=SurvivalApi.calendar((ServerLevel)actor.level());
+        // The gang stands down with the blast: left at its posts it would blow the furnace in again the next second and
+        // the banking charge would be burnt for nothing. Blowing in starts when hands are put back on the works.
+        var level=(ServerLevel)actor.level();
+        for(String id:works.workers){try{if(level.getEntity(java.util.UUID.fromString(id)) instanceof LivingEntity hand&&hand.getPersistentData().getLongOr("survivalWorksPos",Long.MIN_VALUE)==works.getBlockPos().asLong())hand.getPersistentData().remove("survivalWorksPos");}catch(IllegalArgumentException malformed){}}
+        works.workers.clear();works.setChanged();
+        return ok("Banked: the hearth is charged with fuel, the blast is off, the tuyeres are stopped with clay and the gang is stood down. It holds for two weeks; blowing in again takes six hours of the gang's work once hands are put back on it");
+    }
     /** An actor works one job at a time: joining a works releases the previous one. */
     public static ActionResult leave(LivingEntity actor){
         var data=actor.getPersistentData();if(!data.contains("survivalWorksPos"))return fail("Not assigned to a works");
@@ -471,12 +520,12 @@ public final class Industry {
     public static String status(WorksEntity works){
         Recipe recipe=RECIPES.get(works.recipe);
         if(works.station().equals("power_station")&&works.getLevel() instanceof ServerLevel level){
-            String fault=Facility.stationFault(level,works);int generators=Facility.generators(level,works);
-            return "power station | "+(fault.isEmpty()?"running":fault)+" | generators "+generators+" (capacity "+Facility.GENERATOR_KW*generators+" kW) | load now "+(level.getGameTime()/20==works.loadStamp?works.loadUsed:0)+" kW | fuel "+works.fuel+" ("+works.fuel/8000+" sacks)";
+            String fault=Facility.stationFault(level,works);var supply=Facility.supply(level,works);
+            return "power station | "+(fault.isEmpty()?"running":fault)+" | generators "+supply.dynamos()+" (capacity "+supply.capacity()+" kW: "+supply.steam()+" steam, "+supply.free()+" water and wind)"+(supply.sets().isEmpty()?"":" | "+String.join("; ",supply.sets()))+" | load now "+(level.getGameTime()/20==works.loadStamp?works.loadUsed:0)+" kW | fuel "+works.fuel+" ("+works.fuel/8000+" sacks)";
         }
         // Asking after a works does not run it. The works reads its own site every five seconds, and that reading is what is reported.
         return works.station().replace('_',' ')+" | "+(recipe==null?"no recipe":works.recipe+" | "+progressLine(works,recipe))+" | stock: "+Ledger.describe(works.stock)+" | finished: "+Ledger.describe(works.products)
-            +(works.usesFuel()?" | fuel "+works.fuel:"")+" | workers "+works.workers.size()+(recipe!=null&&recipe.minWorkers>1?" (gang of at least "+recipe.minWorkers+")":"")+(works.shortHanded>0&&recipe!=null&&recipe.attended?" | short-handed: "+works.shortHanded+" of "+recipe.minWorkers+" at work":"")+(works.unled&&recipe!=null&&recipe.skill!=null?" | no "+recipe.skill.label().toLowerCase(Locale.ROOT)+" "+recipe.minimumSkill+"+ hand to lead the gang":"")+" | batches "+works.batches+(recipe==null?"":" | "+siteLine(works))+(recipe!=null&&recipe.needs.contains("cleanroom")?" | cleanliness "+Math.round(works.cleanliness)+"%":"");
+            +(works.usesFuel()?" | fuel "+works.fuel:"")+" | workers "+works.workers.size()+(recipe!=null&&recipe.attended&&Crews.gangJob(works.recipe,recipe)?" | "+gangLine(works,works.recipe,recipe):"")+(works.shortHanded>0&&recipe!=null&&recipe.attended?" | short-handed: "+works.shortHanded+" of "+(works.need==null?"?":works.need.hands())+" at work":"")+(works.spent>0?" | "+works.spent+" spent for the day (twelve hours worked)":"")+(works.chills>0?" | the hearth has chilled "+works.chills+(works.chills==1?" time":" times")+" (the charge set solid)":"")+(works.bankedAt>0?" | banked":"")+(works.blowIn>0?" | blowing in again":"")+(works.unled&&recipe!=null&&recipe.skill!=null?" | no "+recipe.skill.label().toLowerCase(Locale.ROOT)+" "+recipe.minimumSkill+"+ hand to lead the gang":"")+" | batches "+works.batches+(recipe==null?"":" | "+siteLine(works))+(recipe!=null&&recipe.needs.contains("cleanroom")?" | cleanliness "+Math.round(works.cleanliness)+"%":"");
     }
     public static JsonObject info(String recipeId){
         var json=new JsonObject();Recipe recipe=RECIPES.get(recipeId);if(recipe==null){json.addProperty("error","Unknown industrial recipe");return json;}
@@ -485,7 +534,11 @@ public final class Industry {
         var extra=new JsonObject();recipe.byproducts.forEach(extra::addProperty);json.add("byproducts",extra);
         json.addProperty("skill",recipe.skill==null?"none":recipe.skill.name().toLowerCase(Locale.ROOT));json.addProperty("minimumSkill",recipe.minimumSkill);
         var needs=new com.google.gson.JsonArray();recipe.needs.forEach(needs::add);json.add("siteRequirements",needs);json.addProperty("electricLoadKilowatts",recipe.load);
-        json.addProperty("attended",recipe.attended);json.addProperty("heated",recipe.heated);json.addProperty("powered",recipe.powered);json.addProperty("maxWorkers",recipe.maxWorkers);json.addProperty("minWorkers",recipe.minWorkers);
+        json.addProperty("attended",recipe.attended);json.addProperty("heated",recipe.heated);json.addProperty("powered",recipe.powered);json.addProperty("maxWorkers",recipe.maxWorkers);
+        var gang=Crews.gang(recipeId);var posts=new com.google.gson.JsonArray();
+        for(var post:gang.posts()){var o=new JsonObject();o.addProperty("post",post.name());o.addProperty("count",post.count());o.addProperty("why",post.why());if(post.machine()!=null)o.addProperty("replacedBy",post.machine());posts.add(o);}
+        json.add("posts",posts);var piece=Crews.piece(recipeId,recipe);json.addProperty("heaviestPiece",piece.getKey());json.addProperty("heaviestPieceKg",piece.getValue());
+        json.addProperty("mostHands",Crews.most(recipeId,recipe));json.addProperty("continuous",gang.continuous());
         return json;
     }
     /** Total raw bill for one unit of a product, expanded through every intermediate recipe. */
@@ -562,6 +615,7 @@ public final class Industry {
         node.then(literal("collect").executes(c->at(c,actor,Industry::collect)));
         node.then(literal("withdraw").executes(c->at(c,actor,Industry::withdraw)));
         node.then(literal("operate").executes(c->at(c,actor,Industry::operate)));
+        node.then(literal("bank").executes(c->at(c,actor,Industry::bank)));
         node.then(literal("leave").executes(c->say(c.getSource(),leave(actor.get(c)))));
         node.then(literal("status").executes(c->at(c,actor,(a,w)->ok(status(w)))));
     }
