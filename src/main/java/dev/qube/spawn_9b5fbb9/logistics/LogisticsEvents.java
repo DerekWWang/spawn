@@ -85,15 +85,31 @@ public final class LogisticsEvents {
             return;
         }
         event.setCanPickup(net.minecraft.util.TriState.FALSE);
-        if (can <= 0 || drop.hasPickUpDelay()) {
+        java.util.UUID reserved = ((dev.qube.spawn_9b5fbb9.world.mixin.ItemEntityAccess) drop).survival$target();
+        if (can <= 0 || drop.hasPickUpDelay() || reserved != null && !reserved.equals(player.getUUID())) {
             return;
         }
+        ItemStack original = stack.copy();
         ItemStack part = stack.split(can);
+        int asked = part.getCount();
         if (!player.getInventory().add(part)) {
             stack.grow(part.getCount());
         }
+        int taken = asked - part.getCount();
         drop.setItem(stack);
-        player.take(drop, can - part.getCount());
+        player.take(drop, taken);
+        // Cancelling the vanilla pickup skips its bookkeeping: count the part taken as the whole would have been.
+        if (taken > 0) {
+            player.awardStat(net.minecraft.stats.Stats.ITEM_PICKED_UP.get(original.getItem()), taken);
+            if (!thrown(drop) && Ledger.tracked(original)) {
+                Ledger.flow(player.level().getServer(), Society.keyOf(player), "collected", BuiltInRegistries.ITEM.getKey(original.getItem()).toString(), taken, player.getRandom());
+            }
+        }
+    }
+
+    /** Dropped by someone, whether or not they are still about: recorded on the item, not looked up among the living. */
+    static boolean thrown(net.minecraft.world.entity.item.ItemEntity drop) {
+        return ((dev.qube.spawn_9b5fbb9.world.mixin.ItemEntityAccess) drop).survival$thrower() != null;
     }
 
     /** What is picked up off the ground, other than things a player dropped, was gathered from the world. */
@@ -104,7 +120,7 @@ public final class LogisticsEvents {
         }
         ItemStack original = event.getOriginalStack();
         int taken = original.getCount() - event.getCurrentStack().getCount();
-        if (taken <= 0 || event.getItemEntity().getOwner() != null || !Ledger.tracked(original)) {
+        if (taken <= 0 || thrown(event.getItemEntity()) || !Ledger.tracked(original)) {
             return;
         }
         Ledger.flow(player.level().getServer(), Society.keyOf(player), "collected",

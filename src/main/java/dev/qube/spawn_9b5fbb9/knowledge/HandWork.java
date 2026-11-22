@@ -65,28 +65,30 @@ public final class HandWork {
         return true;
     }
 
-    public static void start(ServerPlayer player, String functionId, int times) {
+    /** Begin hand work; answers what happened, for a command to report (the player also sees it on screen). */
+    public static String start(ServerPlayer player, String functionId, int times) {
         FunctionDef f = TechTree.get().functionsById.get(functionId);
         if (f == null || f.mode() != TechTree.Mode.HAND) {
-            return;
+            return "No hand function " + functionId + ".";
         }
         if (!Society.knows(player, f.id())) {
             player.sendOverlayMessage(Component.literal("Your society has not discovered " + f.name() + " yet."));
-            return;
+            return "Your society has not discovered " + f.name() + " yet.";
         }
         if (refuseIfBusy(player)) {
-            return;
+            return "You are busy with other work.";
         }
         Requirements.Check check = Requirements.player(player, f);
         if (!check.ok()) {
             player.sendSystemMessage(Component.literal("Cannot do " + f.name() + ": " + String.join("; ",
                     check.missing().subList(0, Math.min(4, check.missing().size())))).withStyle(ChatFormatting.YELLOW));
             Journal.request(player);
-            return;
+            return "Cannot do " + f.name() + ".";
         }
         int ticks = Math.max(1, (int) Math.round(f.ticks() * Config.dbl(Config.TIME_MULTIPLIER)));
         JOBS.put(player.getUUID(), new Job(f.id(), false, ticks, Math.max(1, Math.min(MAX_REPEATS, times))));
         sendProgress(player);
+        return "Started " + f.name() + ".";
     }
 
     /** Study that ends in discovering f. Requirements must already have been checked. */

@@ -110,12 +110,15 @@ function createCrew ({ actors, alert, record, book, waiters, memory }) {
   // ------------------------------------------------------------ places where things lie
   // Every hand-gathered resource anyone has seen (stones, shells, sticks, wild plants), kept per kind, so that when
   // none is in sight the gatherer walks to one seen further off instead of giving up.
+  // Places whose getting-at led a body into the water: passed over by everyone for a while.
+  const wetSpot = (p, block) => { team.wetSpots = (team.wetSpots || []).filter(q => Date.now() - q.at < 900000); team.wetSpots.push({ p, block, at: Date.now() }); spentSite(block, p) }
+  const ledIntoWater = p => (team.wetSpots || []).some(q => Date.now() - q.at < 900000 && Math.abs(q.p[0] - p.x) <= 2 && Math.abs(q.p[2] - p.z) <= 2 && Math.abs(q.p[1] - p.y) <= 3)
   function noteSite (block, p) {
     let m = team.finds.get(block); if (!m) team.finds.set(block, m = new Map())
     const k = p.join(); if (m.has(k)) return
     m.set(k, p); if (m.size > 48) m.delete(m.keys().next().value)
   }
-  function spentSite (block, p) { const m = team.finds.get(block); if (m) { m.delete([p.x, p.y, p.z].join()); m.delete(Array.isArray(p) ? p.join() : '') } }
+  function spentSite (block, p) { const m = team.finds.get(block); if (m) m.delete((Array.isArray(p) ? p : [p.x, p.y, p.z]).join()) }
   /** The nearest remembered site of a block (an exact id, or one whose id contains `want`), within a long walk, not yet
    * gone to in this errand. */
   function knownSite (actor, want, skip = new Set(), max = 160) {
@@ -204,7 +207,13 @@ function createCrew ({ actors, alert, record, book, waiters, memory }) {
     // A station left behind while fetching things may be a long way back: walk most of the way, then step up to it, and say so if it cannot be reached.
     if (at.p.distanceTo(actor.bot.entity.position) > 10) await B.walk(actor, at.p.x + 0.5, at.p.z + 0.5, 3)
     if (at.p.distanceTo(actor.bot.entity.position) > 3.5) await B.approach(actor, at.p, 3.2)
-    if (at.p.distanceTo(actor.bot.entity.position) > 5.5) { goal.trace.push(`could not get back to the ${name} at ${at.p}`); return null }
+    if (at.p.distanceTo(actor.bot.entity.position) > 16) { goal.trace.push(`could not get back to the ${name} at ${at.p}`); return null }
+    if (at.p.distanceTo(actor.bot.entity.position) > 5.5) {
+      goal.trace.push(`could not get to the ${name} at ${at.p}, near as it is: setting down another here`)
+      if (!(await makeItem(actor, name, 1, goal, depth + 1))) return null
+      const placed = await placeBeside(actor, name); if (!placed) { goal.trace.push(`could not set down a ${name}`); return null }
+      return stationAt(actor, name, 8)
+    }
     return at
   }
   /** The nearest burning fire: a lit campfire, or open fire. */
@@ -226,7 +235,16 @@ function createCrew ({ actors, alert, record, book, waiters, memory }) {
     const cells = []
     for (let dx = -24; dx <= 24; dx++) for (let dz = -24; dz <= 24; dz++) cells.push([here.x + dx, here.z + dz, Math.hypot(dx, dz)])
     cells.sort((p, q) => p[2] - q[2])
-    for (const [cx, cz] of cells) for (let fy = here.y + 8; fy >= here.y - 14; fy--) if (B.standable(bot, cx, fy, cz) && B.openAbove(bot, cx, fy, cz) && B.drinkable(bot, new Vec3(cx, fy, cz))) return { x: cx, y: fy, z: cz }
+    // Water first: only a column with water near it is worth the closer look, and the rest of the host gets a turn every
+    // few hundred columns (one process holds every body's connection).
+    let n = 0
+    for (const [cx, cz] of cells) {
+      if (++n % 300 === 0) await sleep(0)
+      let wet = false
+      for (let fy = here.y + 8; fy >= here.y - 14 && !wet; fy -= 2) for (const [ax, az] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) if (B.isWater(bot.blockAt(new Vec3(cx + ax, fy, cz + az)))) { wet = true; break }
+      if (!wet) continue
+      for (let fy = here.y + 8; fy >= here.y - 14; fy--) if (B.standable(bot, cx, fy, cz) && B.openAbove(bot, cx, fy, cz) && B.drinkable(bot, new Vec3(cx, fy, cz))) return { x: cx, y: fy, z: cz }
+    }
     return null
   }
   async function toShore (actor) {
@@ -250,7 +268,7 @@ function createCrew ({ actors, alert, record, book, waiters, memory }) {
     const extra = have(bot, item) - keep; const stack = bot.inventory.items().find(i => i.name === norm(item))
     if (extra <= 0 || !stack) return
     await bot.lookAt(bot.entity.position.minus(dir).offset(0, 1.6, 0), true)
-    try { await bot.toss(stack.type, null, extra) } catch { return }
+    try { await B.withTimeout(bot.toss(stack.type, null, extra), 6000, 'putting down ' + item) } catch (error) { await B.resync(actor); goal.trace.push(`could not put down ${item}: ${error.message || error}`); return }
     actor.putDown = [...(actor.putDown || []).filter(q => Date.now() - q.at < 600000), { item: norm(item), p: bot.entity.position.clone(), at: Date.now() }].slice(-12)
     const on = bot.entity.position.plus(dir.scaled(5)); await B.walk(actor, on.x, on.z, 1.5); await B.resync(actor)
     goal.trace.push(`put down ${extra} ${item} too heavy to carry (was ${round(b.carried)} kg)`)
@@ -302,7 +320,7 @@ function createCrew ({ actors, alert, record, book, waiters, memory }) {
       while (have(bot, item) < count && fails < 5) {
         if (actor.order && actor.order.abort) return actor.order.abort
         const feet = bot.entity.position.floored()
-        const found = B.byReach(bot, bot.findBlocks({ matching: b => b && b.name === r.block, maxDistance: 48, count: 256 }).filter(p => !tried.has(p.toString()) && B.exposed(bot, p) && (loose || !B.floods(bot, p)) && !(p.x === feet.x && p.z === feet.z && p.y < feet.y)))
+        const found = B.byReach(bot, bot.findBlocks({ matching: b => b && b.name === r.block, maxDistance: 48, count: 256 }).filter(p => !tried.has(p.toString()) && !ledIntoWater(p) && B.exposed(bot, p) && (loose || !B.floods(bot, p)) && !(p.x === feet.x && p.z === feet.z && p.y < feet.y)))
         if (!found.length) {
           const far = went.size < 4 && knownSite(actor, r.block, went)
           if (!far) return reason || 'no more ' + r.block + ' in sight'
@@ -355,26 +373,47 @@ function createCrew ({ actors, alert, record, book, waiters, memory }) {
     async process (actor, r, item, count, goal, depth) {
       const bot = actor.bot; const made = r.out[item] || 1
       const times = Math.max(1, Math.ceil((count - have(bot, item)) / made))
-      if (r.safeWater) return 'needs an open pot of boiled water in the offhand'
+      const boiledWater = r.safeWater || /safe_water/.test(r.second || '')
+      if (boiledWater) {
+        if (!bot.inventory.items().some(i => /fired_pot$/.test(i.name)) && !(await makeItem(actor, MOD + 'fired_pot', 1, goal, depth + 1))) return 'needs a fired pot of boiled water, and could not make a pot'
+        const b = await ORDERS.boil.call(actor, {}); if (!b.ok) return 'needs boiled water: ' + (b.why || b.server || 'the boil failed')
+      }
+      let added = false
       for (let i = 0; i < times; i++) {
+        let reply
+        for (let attempt = 0; attempt < 2; attempt++) {
+        // Work of this kind begun and left (to eat, to drink) is gone back to where it was begun, not to the nearest station.
+        const begun = actor.workAt && actor.workAt.recipe === r.id ? actor.workAt : null
+        if (begun) {
+          goal.trace.push(`going back to the ${r.id} begun at the ${r.station} at ${begun.p.join(',')}`)
+          const back = await B.walk(actor, begun.p[0] + 0.5, begun.p[2] + 0.5, 2.5); await B.approach(actor, new Vec3(begun.p[0], begun.p[1], begun.p[2]), 3.2)
+          // Work half done is worth the walk: it is not given up for a new station here. The next attempt tries again.
+          if (bot.entity.position.distanceTo(new Vec3(begun.p[0] + 0.5, begun.p[1], begun.p[2] + 0.5)) > 5.5) return `could not get back to the ${r.id} begun at the ${r.station} at ${begun.p.join(',')}${back && back.why ? ': ' + back.why : ''}`
+        }
         // The station comes first for the same reason: a loom takes cordage, a kiln clay, and the charge must still be there after.
-        if (!(await ensureStation(actor, MOD + r.station, goal, depth))) return 'no ' + r.station + ' to work at'
+        else if (!(await ensureStation(actor, MOD + r.station, goal, depth))) return 'no ' + r.station + ' to work at'
         // Work of this kind left unfinished at the station is taken up again before anything new is fetched for it.
-        let reply = await B.command(actor, `/survival produce ${r.id}`, 400)
+        reply = await B.command(actor, `/survival produce ${r.id}`, 400)
+        if (begun && !/^(Took up|Started)/.test(B.firstLine(reply))) actor.workAt = null
         const resumed = /^Took up/.test(B.firstLine(reply))
         if (resumed) goal.trace.push(`took up the unfinished ${r.id}`)
         if (!resumed && !B.started(reply)) {
         // Fetching may lead far from the station, and getting back to it may cost something carried: look again once there.
         for (let round = 0; round < 3; round++) {
           if (!(await makeItem(actor, r.input, r.inputCount, goal, depth + 1))) return 'no ' + r.input
-          if (r.second && !(await makeItem(actor, r.second, r.secondCount, goal, depth + 1))) return 'no ' + r.second
+          if (r.second && !boiledWater && !(await makeItem(actor, r.second, r.secondCount, goal, depth + 1))) return 'no ' + r.second
           if (!(await ensureStation(actor, MOD + r.station, goal, depth))) return 'no ' + r.station + ' to work at'
           await B.resync(actor)
-          if (have(bot, r.input) >= r.inputCount && (!r.second || have(bot, r.second) >= r.secondCount)) break
+          if (have(bot, r.input) >= r.inputCount && (!r.second || boiledWater || have(bot, r.second) >= r.secondCount)) break
         }
+        // Loaded down (walking past a dug heap fills the arms to 120 kg): keep what this work takes and put the rest down
+        // before the walk back to the station, which at a tenth of a pace would never end.
+        { let b = null; try { b = await B.readBody(actor) } catch {} if (b && b.carried > 60) await lighten(actor, r.input, goal, r.inputCount) }
         for (let tryFuel = 0; tryFuel < 4; tryFuel++) {
+          // Fetching fuel may have led away from the station (to a tree, to a coal heap): go back to it before trying again.
+          if (tryFuel > 0 && !(await ensureStation(actor, MOD + r.station, goal, depth))) return 'no ' + r.station + ' to work at'
           await B.hold(actor, r.input)
-          if (r.second) { const s = bot.inventory.items().find(x => x.name === r.second); if (s) await bot.equip(s, 'off-hand') }
+          if (r.second || boiledWater) { const s = bot.inventory.items().find(x => boiledWater ? /fired_pot$/.test(x.name) : x.name === r.second); if (s) try { await B.withTimeout(bot.equip(s, 'off-hand'), 6000, 'taking ' + r.second + ' in the other hand') } catch { await B.resync(actor) } }
           reply = await B.command(actor, `/survival produce ${r.id}`, 400)
           const heat = /needs (\d+) heat ticks and the fire holds (\d+)/.exec(reply)
           if (!heat) break
@@ -383,20 +422,43 @@ function createCrew ({ actors, alert, record, book, waiters, memory }) {
           if (!fuel) return 'no fuel for the ' + r.station + ': ' + B.firstLine(reply)
         }
         }
+        // Not near enough to the station after all (the walk back ended on a slope, or short): step up to it and try again.
+        if (/Stand within six/.test(B.firstLine(reply)) && attempt === 0) {
+          const st = stationAt(actor, MOD + r.station, 12); if (st) { goal.trace.push(`stepping up to the ${r.station} at ${st.p}`); await B.approach(actor, st.p, 2.8) }
+          continue
+        }
+        // Every station of the kind in reach is someone else's work: set down another beside it, once, and begin there.
+        if (/Workstation occupied/.test(B.firstLine(reply)) && !added) {
+          added = true; goal.trace.push(`every ${r.station} in reach is in use: setting down another`)
+          if (!(await makeItem(actor, MOD + r.station, 1, goal, depth + 1))) return `every ${r.station} in reach is in use, and another could not be made`
+          if (!(await placeBeside(actor, MOD + r.station))) return `every ${r.station} in reach is in use, and another could not be set down`
+          continue
+        }
+        break
+        }
         if (!B.started(reply)) return B.firstLine(reply)
-        // Stay by the station until it holds the product, then take it.
+        { const at = /^Station (-?\d+), (-?\d+), (-?\d+)/.exec(B.firstLine(await B.command(actor, '/survival station', 200))); if (at) actor.workAt = { recipe: r.id, p: [+at[1], +at[2], +at[3]] } }
+        // Stay by the station until it holds the product, then take it. A beginner's figurine is a quarter of an hour's work.
         let away = 0
-        const end = Date.now() + 15 * 60 * 1000
+        const end = Date.now() + 30 * 60 * 1000
         while (Date.now() < end) {
           if (actor.order && actor.order.abort) return actor.order.abort
           await sleep(3000)
           const st = await B.command(actor, '/survival station', 200)
+          // Say how far the work has gone, so that whoever looks in sees work under way and not a body standing idle.
+          const done = /\| ([a-z_]+) (\d+)\/(\d+) \|/.exec(B.firstLine(st))
+          if (done && actor.order) actor.order.progress = `working ${item.replace(MOD, '')} at the ${r.station}: ${Math.round(100 * done[2] / Math.max(1, done[3]))}% (${done[2]}/${done[3]} work ticks)`
           // "Output 1 some:thing" when done; "Output 0 minecraft:air" while the work goes on.
           if (/Output [1-9]\d* /.test(st)) break
           // Pulled away (to drink, to eat) or never quite there: go back to the work, which waits for its worker.
-          if (!/^Station /.test(B.firstLine(st))) { if (++away > 20 || !(await ensureStation(actor, MOD + r.station, goal, depth))) return 'lost the ' + r.station + ': ' + B.firstLine(st); await B.command(actor, `/survival produce ${r.id}`, 300) }
+          if (!/^Station /.test(B.firstLine(st))) {
+            if (++away > 20) return 'lost the ' + r.station + ': ' + B.firstLine(st)
+            if (actor.workAt) { await B.walk(actor, actor.workAt.p[0] + 0.5, actor.workAt.p[2] + 0.5, 2.5) } else if (!(await ensureStation(actor, MOD + r.station, goal, depth))) return 'lost the ' + r.station + ': ' + B.firstLine(st)
+            await B.command(actor, `/survival produce ${r.id}`, 300)
+          }
         }
         const got = await B.command(actor, '/survival collect', 300); await B.resync(actor)
+        if (/Collected/.test(got)) actor.workAt = null
         if (!/Collected/.test(got)) return B.firstLine(got)
       }
       return null
@@ -505,7 +567,7 @@ function createCrew ({ actors, alert, record, book, waiters, memory }) {
       let fails = 0
       for (let i = 0; i < Math.min(+count, 64) && fails < 6; i++) {
         if (this.order.abort) break
-        const found = B.byReach(bot, B.findBlocks(bot, what, +radius, 256).filter(f => !tried.has(f.slice(0, 3).join(','))).map(f => new Vec3(f[0], f[1], f[2])).filter(p => B.exposed(bot, p) && (B.GROUND.test(bot.blockAt(p).name) || !B.floods(bot, p)))).map(p => [p.x, p.y, p.z])
+        const found = B.byReach(bot, B.findBlocks(bot, what, +radius, 256).filter(f => !tried.has(f.slice(0, 3).join(','))).map(f => new Vec3(f[0], f[1], f[2])).filter(p => !ledIntoWater(p) && B.exposed(bot, p) && (B.GROUND.test(bot.blockAt(p).name) || !B.floods(bot, p)))).map(p => [p.x, p.y, p.z])
         if (!found.length) {
           // Told how far to look, or nothing remembered further off: done. Otherwise walk to where the team saw more.
           const far = this.order.args.radius === undefined && went.size < 4 && knownSite(this, what, went)
@@ -572,7 +634,8 @@ function createCrew ({ actors, alert, record, book, waiters, memory }) {
       const p = other.bot.entity.position; const went = await B.walk(this, p.x, p.z, 2)
       if (!went.arrived) return { ok: false, why: 'could not reach ' + to + ': ' + went.why }
       await bot.lookAt(other.bot.entity.position.offset(0, 1.2, 0), true)
-      await bot.toss(it.type, null, Math.min(+n, it.count)); await sleep(1500)
+      try { await B.withTimeout(bot.toss(it.type, null, Math.min(+n, it.count)), 6000, 'handing over ' + it.name) } catch (error) { await B.resync(this); return { ok: false, why: String(error.message || error) } }
+      await sleep(1500)
       other.pickupSoon = Date.now()
       return { ok: true }
     },
@@ -623,13 +686,15 @@ function createCrew ({ actors, alert, record, book, waiters, memory }) {
   const BULK = /(^|:)(clay_ball|clay|loose_stone|seashell|dirt|coarse_dirt|sand|red_sand|gravel|cobblestone|stone|[a-z_]+_log|[a-z_]+_planks|limestone|granite|sandstone)$/
   /** Too loaded to take up what is wanted (walking past a heap loads a body to its limit): put down the bulk stuff the
    * errand is not after, largest heap first, keeping a few of each, until the load is light enough to work under. */
-  async function lighten (actor, keepItem, goal) {
+  async function lighten (actor, keepItem, goal, keepCount = null) {
     const bot = actor.bot; let b; try { b = await B.readBody(actor) } catch { return false }
     const was = b.carried; let left = b.carried
-    const heaps = Object.entries(itemsOf(bot)).filter(([n, c]) => BULK.test(n) && n !== norm(keepItem) && c > 4).sort((x, y) => y[1] - x[1])
+    // Of the thing wanted, all of it (a gather that wants more), or just what the work takes; of other bulk, a few.
+    const keep = n => n === norm(keepItem) ? (keepCount === null ? Infinity : keepCount) : 4
+    const heaps = Object.entries(itemsOf(bot)).filter(([n, c]) => BULK.test(n) && c > keep(n)).sort((x, y) => y[1] - x[1])
     for (const [name] of heaps) {
       if (left <= 60 || (actor.order && actor.order.abort)) break
-      await shed(actor, name, 4, goal, null)
+      await shed(actor, name, keep(name), goal, null)
       try { left = (await B.readBody(actor)).carried } catch { break }
     }
     if (left < was) goal.trace.push(`lightened the load from ${round(was)} to ${round(left)} kg to take up ${keepItem}`)
@@ -653,14 +718,26 @@ function createCrew ({ actors, alert, record, book, waiters, memory }) {
       for (let i = 0; i < 8; i++) { if ((await B.readBody(actor)).thirst >= until || !(await sip())) break; from = pot.name }
       if (sips) break
     }
-    // Then open water from dry footing. Water known to sicken waits until thirst is critical: dehydration kills first.
-    // Water known to sicken is put off a little, never refused: thirst kills sooner than the sickness.
+    // Then water made safe: a carried pot is filled and boiled, if there is time before thirst is critical. Once open water
+    // has made someone ill, a person without a pot makes one first.
+    const roomToBoil = start.thirst >= CRITICAL + 2
+    if (!sips && roomToBoil && actor.policy.water !== 'open') {
+      const goal = { failed: new Set(), trace: [] }
+      if (!bot.inventory.items().some(i => /fired_pot$/.test(i.name)) && team.water) await makeItem(actor, MOD + 'fired_pot', 1, goal, 0)
+      if (bot.inventory.items().some(i => /fired_pot$/.test(i.name)) && !(actor.order && actor.order.abort)) {
+        const boiled = await ORDERS.boil.call(actor, {})
+        if (boiled.ok) {
+          const pot = bot.inventory.items().find(i => /fired_pot$/.test(i.name))
+          if (pot && (await B.hold(actor, pot.name)).ok) for (let i = 0; i < 8; i++) { if ((await B.readBody(actor)).thirst >= until || !(await sip())) break; from = 'boiled water in ' + pot.name }
+        }
+      }
+    }
+    // Then open water from dry footing. Water known to sicken is put off a little, never refused: thirst kills sooner than the sickness.
     const waryBelow = Math.max(CRITICAL + 5, actor.policy.drinkBelow - 15)
     const wary = actor.policy.water !== 'open' && team.water && start.thirst >= waryBelow
     if (!sips && wary) return { ok: false, why: `open water made people ill (${team.water}); putting it off until thirst is below ${waryBelow} (now ${round(start.thirst)})`, retryIn: 30 }
     if (!sips) {
       let s = await toShore(actor)
-      // No water in sight: go back to the nearest place someone drank before.
       // No water in sight: go back to the nearest place someone drank before, else to water anyone has seen.
       const here = bot.entity.position; const by = p => Math.hypot(p[0] - here.x, p[2] - here.z)
       const places = [...team.shores.map(p => ({ p, drank: true })), ...team.wet.map(w => ({ p: w.p, drank: false }))].sort((a, b) => (by(a.p) + (a.drank ? 0 : 16)) - (by(b.p) + (b.drank ? 0 : 16)))
@@ -679,7 +756,8 @@ function createCrew ({ actors, alert, record, book, waiters, memory }) {
     return { ok: b.thirst > start.thirst, sips, from, thirst: [round(start.thirst), round(b.thirst)], server: B.firstLine(reply), conditions: b.conditions }
   }
   const RAW = /^(beef|porkchop|mutton|chicken|rabbit|cod|salmon|tropical_fish|pufferfish|rotten_flesh|spider_eye|poisonous_potato)$/
-  const EDIBLE = /berries|apple|carrot|potato|bread|stew|soup|melon_slice|cooked_|maize|beetroot$|cookie|pie|honey_bottle|dried_kelp/
+  // The game's registry knows only its own foods; the world's own (peas, ramsons, rice) are named here.
+  const EDIBLE = /berries|apple|carrot|potato|bread|stew|soup|melon_slice|cooked_|maize|beetroot$|cookie|pie|honey_bottle|dried_kelp|(^|:)(peas|ramsons|rice_grain)$/
   const isFood = (bot, name) => !!((bot.registry.foodsByName || {})[name] || EDIBLE.test(name) || RAW.test(name))
   /** Carried foods, best first: the commander's preferences, then ordinary food, then raw flesh, then anything that
    * made someone ill (only when hunger is critical). */
@@ -808,7 +886,7 @@ function createCrew ({ actors, alert, record, book, waiters, memory }) {
         actor.history.push({ ...entry, paused: run.abort })
       } else {
         actor.history.push(entry)
-        if (run.by !== 'self') actor.last = entry
+        if (run.by === 'commander') actor.last = entry
         if (result.ok === false && run.by === 'commander' && !run.superseded && actor.policy.onFail === 'stop' && actor.queue.length) { entry.droppedQueue = actor.queue.length; actor.queue = actor.queue.filter(q => q.by === 'self') }
       }
       if (run.care && run.drive) actor.retryAt[run.drive.replace('_critical', '')] = Date.now() + 1000 * ((result.ok === false && result.retryIn) || (result.ok === false ? 30 : 0))
@@ -872,6 +950,13 @@ function createCrew ({ actors, alert, record, book, waiters, memory }) {
       const w = B.water(bot)
       if (w.inWater) {
         if (!actor.inWaterSince) actor.inWaterSince = Date.now()
+        // The body is still read while it is in the water: how hungry and thirsty it is must not go stale.
+        if (Date.now() - lastBody > 4000) { lastBody = Date.now(); try { const b = await B.readBody(actor); for (const need of ['hunger', 'thirst']) { const v = b[need]; const level = v < 10 ? 'critical' : v < 25 ? 'low' : null; if (level && warned[need] !== level) alert(actor.name, `${need} ${level} (${round(v)}) while in the water`); warned[need] = level } } catch {} }
+        // Swimming across on purpose: the drive to get out waits, unless the head has gone under.
+        // Going for something and in the water (slipped in, or a swim that did not land): that place is not to be gone for again.
+        if (actor.target && Date.now() - actor.target.at < 60000 && ((!actor.crossing && Date.now() - actor.inWaterSince < 1500) || Date.now() - (actor.swimFailedAt || 0) < 1500)) {
+          actor.swimFailedAt = 0; wetSpot(actor.target.p, actor.target.block); record({ bot: actor.name, ledIntoWater: actor.target }); actor.target = null }
+        if (actor.crossing) { if (w.headUnder) { actor.headUnderSince = actor.headUnderSince || Date.now(); if (Date.now() - actor.headUnderSince > 3000) { actor.crossing = 0; actor.headUnderSince = 0 } } else actor.headUnderSince = 0; continue }
         if (Date.now() - actor.inWaterSince > 800 && !(actor.order && actor.order.task === 'leave_water') && !(actor.pendingCare && actor.pendingCare.task === 'leave_water')) {
           if (!warned.water || Date.now() - warned.water > 10000) { warned.water = Date.now(); alert(actor.name, w.headUnder ? `head under water (air ${w.air === null ? '?' : w.air + '%'}); swimming out` : 'in water; swimming out') }
           if (actor.order && actor.order.care) actor.order.abort = 'swam out of the water first'
@@ -917,7 +1002,7 @@ function createCrew ({ actors, alert, record, book, waiters, memory }) {
       if (!actor.order && !actor.pendingCare) {
         if (actor.queue.length) { startOrder(actor, actor.queue.shift()); continue }
         if (Date.now() - actor.idleSince < 1500) continue
-        if (actor.policy.idle) { startOrder(actor, { ...actor.policy.idle, by: 'standing' }); continue }
+        if (actor.policy.idle) { startOrder(actor, { ...actor.policy.idle, args: { ...(actor.policy.idle.args || {}) }, by: 'standing' }); continue }
         const h = actor.policy.home
         if (h && Math.hypot(bot.entity.position.x - h[0], bot.entity.position.z - h[1]) > actor.policy.roam) startOrder(actor, { task: 'go_home', args: {}, by: 'self', rank: 1 })
       }
@@ -933,7 +1018,7 @@ function createCrew ({ actors, alert, record, book, waiters, memory }) {
     const steps = [{ task, args: args || {}, by: 'commander' }, ...(then || []).map(o => ({ task: o.task, args: o.args || {}, by: 'commander' }))]
     // The job under way: the commander's running order, or one paused for self-care and waiting to be taken up again.
     const run = actor.order && !actor.order.care ? actor.order : null
-    const paused = !run && actor.queue[0] && actor.queue[0].resumed ? actor.queue[0] : null
+    const paused = !run && actor.queue[0] && actor.queue[0].resumed && actor.queue[0].by === 'commander' ? actor.queue[0] : null
     const job = run && run.by === 'commander' && !LIGHT.has(run.task) ? run : paused && !LIGHT.has(paused.task) ? paused : null
     // The same order again while it is under way: it carries on, and the new steps follow it.
     if (job && !now && job.task === task && sameArgs(job.args, args)) {

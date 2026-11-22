@@ -5,6 +5,7 @@ modId="${mod_id}" #mandatory
 version="${mod_version}" #mandatory
 displayName="${mod_name}" #mandatory
 description='''
+Version ${mod_version_name} (${mod_version}).
 A brutal-realism survival overhaul. Players, bots and script-controlled humanoids share one
 physiology (hunger, thirst, body temperature, injuries, illness and a daily need for recreation)
 in a world with seasons, regional weather, regional geology and predators. Vanilla shortcuts are

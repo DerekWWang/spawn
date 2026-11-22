@@ -223,17 +223,30 @@ public final class SurvivalApi {
         if(operation==null||!java.util.Set.of("produce","fuel","collect","station","cancel").contains(operation))return fail("Unknown operation");
         var process=operation.equals("produce")?Production.RECIPES.get(recipe):null;
         if(operation.equals("produce")&&process==null)return fail("Unknown process");
+        // Of the stations in reach, the one this worker means: their own work first (or work of this kind left by a hand
+        // that is gone), then a free one, and only then the nearest, busy or not. Two anvils side by side are two anvils.
+        String self=actor.getUUID().toString();int bestRank=Integer.MAX_VALUE;
         dev.qube.spawn_9b5fbb9.content.WorkstationEntity nearest=null;double distance=36;
         for(var pos:net.minecraft.core.BlockPos.betweenClosed(actor.blockPosition().offset(-6,-6,-6),actor.blockPosition().offset(6,6,6))){
             if(!level.hasChunkAt(pos))continue;
-            double candidate=actor.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos));if(candidate>distance)continue;
+            double candidate=actor.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos));if(candidate>36)continue;
             if(level.getBlockEntity(pos) instanceof dev.qube.spawn_9b5fbb9.content.WorkstationEntity station&&!station.getBlockState().is(dev.qube.spawn_9b5fbb9.content.SurvivalContent.TROUGH.get())){
                 String kind=Production.stationId(station);
                 if(process!=null&&!kind.equals(process.station()))continue;
                 if(operation.equals("fuel")&&!java.util.Set.of("kiln","forge","bloomery").contains(kind))continue;
                 if(operation.equals("collect")&&station.output.isEmpty())continue;
                 if(operation.equals("cancel")&&(station.input.isEmpty()||!station.worker.isEmpty()&&!station.worker.equals(actor.getUUID().toString())))continue;
-                nearest=station;distance=candidate;
+                boolean mine=self.equals(station.worker),free=station.input.isEmpty()&&station.output.isEmpty();
+                // Left by a hand that is gone: only hand work waits for a worker; a firing or a vat runs by itself.
+                boolean left=process!=null&&station.jobManual&&!station.input.isEmpty()&&station.output.isEmpty()&&station.worker.isEmpty()&&recipe.equals(station.recipe);
+                boolean worn=station.wear>=256,cold=process!=null&&process.heated()&&station.fuel<=0;
+                int rank=switch(operation){
+                    // A worn-out station last of all; of free ones, one with fire in it before one without.
+                    case "produce"->worn?4:mine&&station.output.isEmpty()&&(station.input.isEmpty()||recipe.equals(station.recipe))||left?0:free?(cold?2:1):3;
+                    case "station","collect","fuel"->mine?0:1;
+                    default->0;};
+                if(rank>bestRank||rank==bestRank&&candidate>=distance)continue;
+                nearest=station;distance=candidate;bestRank=rank;
             }
         }
         if(nearest==null)return fail(process==null?"No matching workstation job within six loaded blocks":"Stand within six loaded blocks of a "+process.station());
@@ -245,11 +258,11 @@ public final class SurvivalApi {
             case "station"->"Station "+nearest.getBlockPos().toShortString()+" | "+nearest.recipe+" "+nearest.elapsed+"/"+nearest.required+" | Fuel "+nearest.fuel+" | Output "+nearest.output;
             default->"Unknown operation";
         };
-        return new ActionResult(result.startsWith("Started")||result.startsWith("Collected")||result.startsWith("Heat reserve")||result.startsWith("Station")||result.startsWith("Removed unfinished"),result);
+        return new ActionResult(result.startsWith("Started")||result.startsWith("Took up")||result.startsWith("Collected")||result.startsWith("Heat reserve")||result.startsWith("Station")||result.startsWith("Removed unfinished"),result);
     }
     public static ActionResult vessel(LivingEntity actor,String operation){
         String result=dev.qube.spawn_9b5fbb9.content.Pottery.action(actor,operation);
-        boolean success=result.startsWith("Collected ")||result.startsWith("Hold the open pot")||result.startsWith("Opened pot")||result.startsWith("Pot sealed")||result.startsWith("Food stored")||result.startsWith("Retrieved food");
+        boolean success=operation.equals("status")&&!result.startsWith("Hold a fired pot")&&!result.startsWith("A living")&&!result.startsWith("Your body")||result.startsWith("Collected ")||result.startsWith("Hold the open pot")||result.startsWith("Opened pot")||result.startsWith("Pot sealed")||result.startsWith("Food stored")||result.startsWith("Retrieved food");
         return new ActionResult(success,result);
     }
     public static boolean isWater(ItemStack stack){

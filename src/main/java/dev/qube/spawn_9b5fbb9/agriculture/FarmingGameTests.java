@@ -145,8 +145,8 @@ public final class FarmingGameTests {
                 h.assertTrue(WorldActions.forage(actor,pos).success(),find[0]+" is picked in spring");work(actor);
                 h.assertTrue(dropped(h,pos,find[1])==Integer.parseInt(find[2]),find[0]+" gives "+find[2]+" "+find[1]+": "+dropped(h,pos,find[1]));
             }
-            var ramsons=(GroundResourceBlock)SurvivalContent.FORAGE.get("wild_garlic").get();var peas=(GroundResourceBlock)SurvivalContent.FORAGE.get("wild_peas").get();
-            var coffee=(GroundResourceBlock)SurvivalContent.FORAGE.get("wild_coffee").get();var tea=(GroundResourceBlock)SurvivalContent.FORAGE.get("wild_tea").get();
+            var ramsons=SurvivalContent.FORAGE.get("wild_garlic").get();var peas=SurvivalContent.FORAGE.get("wild_peas").get();
+            var coffee=SurvivalContent.FORAGE.get("wild_coffee").get();var tea=SurvivalContent.FORAGE.get("wild_tea").get();
             h.assertTrue(ramsons.harvestable(actor)&&peas.harvestable(actor)&&tea.harvestable(actor)&&!coffee.harvestable(actor),"Spring: ramsons, wild peas and tea; no ripe coffee");
             calendar.at(1,1,5);h.assertTrue(!ramsons.harvestable(actor)&&peas.harvestable(actor),"By summer the ramsons are gone; the peas still pod");
             calendar.at(1,2,5);h.assertTrue(!peas.harvestable(actor)&&coffee.harvestable(actor)&&tea.harvestable(actor),"Autumn: coffee ripe, tea still flushing, peas over");
@@ -212,6 +212,15 @@ public final class FarmingGameTests {
         actor.discard();h.succeed();
     }
     /** Each wild plant keeps to its climate, and the field gives each its share of stands. */
+    /** A plant first met growing wild keeps the growth it shows; a frost night ends a tender crop only where winter brings one. */
+    public static void wildPlantsEstablished(GameTestHelper h){
+        var level=h.getLevel();var log=h.absolutePos(new BlockPos(2,2,2));level.setBlock(log,Blocks.JUNGLE_LOG.defaultBlockState(),3);
+        var pod=log.east();level.setBlock(pod,Blocks.COCOA.defaultBlockState().setValue(net.minecraft.world.level.block.CocoaBlock.FACING,net.minecraft.core.Direction.WEST).setValue(net.minecraft.world.level.block.CocoaBlock.AGE,2),3);
+        SeasonalCrops.randomTick(level.getBlockState(pod),level,pod,level.getRandom());
+        h.assertTrue(level.getBlockState(pod).is(Blocks.COCOA)&&level.getBlockState(pod).getValue(net.minecraft.world.level.block.CocoaBlock.AGE)==2,"A ripe wild cocoa pod stays ripe when first looked at");
+        h.assertTrue(SeasonalCrops.frostBiome(.8f)&&SeasonalCrops.frostBiome(2f)&&!SeasonalCrops.frostBiome(.95f),"Plains and desert winters bring frost nights; a jungle winter does not");
+        h.succeed();
+    }
     public static void forageClimates(GameTestHelper h){
         var F=ResourceFields.Forage.class;
         h.assertTrue(ResourceFields.forageClimate(ResourceFields.Forage.GARLIC,10,true,false,false,false)&&!ResourceFields.forageClimate(ResourceFields.Forage.GARLIC,10,false,false,false,false)&&!ResourceFields.forageClimate(ResourceFields.Forage.GARLIC,25,true,true,true,false),"Ramsons: temperate woods, not open grass or jungle");

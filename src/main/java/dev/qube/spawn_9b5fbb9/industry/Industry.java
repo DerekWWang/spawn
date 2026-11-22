@@ -354,7 +354,8 @@ public final class Industry {
         String id=Ledger.id(held);Recipe recipe=RECIPES.get(works.recipe);
         if(recipe==null||!recipe.station.equals(works.station())){
             // An unconfigured works adopts the first recipe that uses the delivered material.
-            for(var entry:RECIPES.entrySet())if(entry.getValue().station.equals(works.station())&&ingredientFor(entry.getValue(),id)!=null){works.recipe=entry.getKey();recipe=entry.getValue();break;}
+            // A batch of the old recipe cannot run on: a new one begins from nothing.
+            for(var entry:RECIPES.entrySet())if(entry.getValue().station.equals(works.station())&&ingredientFor(entry.getValue(),id)!=null){works.recipe=entry.getKey();recipe=entry.getValue();works.active=false;works.progress=0;break;}
             if(recipe==null||!recipe.station.equals(works.station()))return fail("Nothing made here uses that material");
         }
         if(ingredientFor(recipe,id)==null)return fail("The selected recipe ("+works.recipe+") does not use that; it needs "+describe(recipe.inputs));
@@ -390,14 +391,17 @@ public final class Industry {
     }
     public static ActionResult collect(LivingEntity actor,WorksEntity works){
         String invalid=reach(actor,works);if(!invalid.isEmpty())return fail(invalid);
-        if(works.pendingVehicle()){String placed=works.releaseVehicles();if(!placed.isEmpty())return ok(placed);}
-        if(works.products.isEmpty())return fail("No finished goods to collect");
+        // Vehicles roll out if there is room; finished goods are handed over whether or not a vehicle is still waiting.
+        String placed=works.pendingVehicle()?works.releaseVehicles():"";boolean rolled=placed.contains("left the yard");
+        if(works.products.isEmpty())return rolled?ok(placed):fail("No finished goods to collect");
         int stacks=0;long units=0;
         for(String id:new ArrayList<>(works.products.keySet())){
             if(id.startsWith("vehicle:"))continue;
             while(works.products.containsKey(id)&&stacks<(actor instanceof Player?27:4)){ItemStack stack=Ledger.withdrawStack(works.products,id,works.getLevel());if(stack.isEmpty())break;units+=stack.getCount();stacks++;SurvivalApi.give(actor,stack);}
         }
-        works.setChanged();return units>0?ok("Collected "+units+" finished units; "+Ledger.describe(works.products)+" remain"):fail("Finished vehicles wait for clear ground or track beside the yard");
+        works.setChanged();
+        if(units>0)return ok("Collected "+units+" finished units; "+Ledger.describe(works.products)+" remain"+(placed.isEmpty()?"":"; "+placed));
+        return rolled?ok(placed):fail(placed.isEmpty()?"Finished vehicles wait for clear ground or track beside the yard":placed);
     }
     public static ActionResult withdraw(LivingEntity actor,WorksEntity works){
         String invalid=reach(actor,works);if(!invalid.isEmpty())return fail(invalid);

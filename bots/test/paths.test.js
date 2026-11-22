@@ -159,3 +159,29 @@ test('a step down under a low bough is not taken blind: the bough is named to pu
   assert.equal(round.partial, false)
   assert.ok(round.cells.filter(c => c.x === 4).every(c => c.z === 5), 'drops down only where the head is clear: ' + JSON.stringify(round.cells.map(c => [c.x, c.y, c.z])))
 })
+
+test('a strait with no way round is swum, the shortest way across, and a wide water is not', () => {
+  // A channel of water four wide and four deep right across the world, land on both sides.
+  const channel = []
+  for (let x = 4; x <= 7; x++) for (let z = 0; z < 12; z++) for (let y = 60; y <= 63; y++) channel.push([x, y, z, 'water'])
+  const bot = world(12, channel, [2, 64, 5])
+  assert.equal(B.findPath(bot, { x: 10, z: 5 }, 0).partial, true, 'no dry way')
+  const c = B.crossing(bot, { x: 10, z: 5 })
+  assert.ok(c && c.swim === 4 && c.landing.x === 8 && c.landing.y === 64, 'lands on the far bank after four blocks of water: ' + JSON.stringify(c))
+  // Twenty blocks of water is further than anyone is sent to swim.
+  const lake = []
+  for (let x = 4; x <= 23; x++) for (let z = 0; z < 30; z++) for (let y = 60; y <= 63; y++) lake.push([x, y, z, 'water'])
+  assert.equal(B.crossing(world(30, lake, [2, 64, 15]), { x: 27, z: 15 }), null)
+})
+
+test('a swim never lands under a bank too high to climb, and a swimmer heads for a way out it can climb', () => {
+  // Water x 4..7 (surface y 63). East of it a bank whose top stands at y 66, three above the water: a wall to a swimmer.
+  const blocks = []
+  for (let x = 4; x <= 7; x++) for (let z = 0; z < 16; z++) for (let y = 60; y <= 63; y++) blocks.push([x, y, z, 'water'])
+  for (let x = 8; x <= 11; x++) for (let z = 0; z < 16; z++) for (let y = 64; y <= 65; y++) blocks.push([x, y, z, 'dirt'])
+  assert.equal(B.crossing(world(12, blocks, [2, 64, 5]), { x: 10, z: 5 }), null, 'no landing under the high bank')
+  // In the water at x 6: the high bank east is nearer than the low shore west, but the low shore is the way out.
+  const swimmer = world(12, blocks, [6, 63, 8])
+  const out = B.nearestDry(swimmer, 16)
+  assert.ok(out && out.x <= 3 && out.y === 64, 'heads for the low shore it can climb: ' + JSON.stringify(out))
+})

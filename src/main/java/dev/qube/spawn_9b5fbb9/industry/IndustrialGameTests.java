@@ -91,6 +91,7 @@ public final class IndustrialGameTests {
         TESTS.register("farming_coffee_and_tea_bushes",()->dev.qube.spawn_9b5fbb9.agriculture.FarmingGameTests::coffeeAndTeaBushes);
         TESTS.register("farming_brew_and_drink",()->dev.qube.spawn_9b5fbb9.agriculture.FarmingGameTests::brewAndDrink);
         TESTS.register("farming_forage_climates",()->dev.qube.spawn_9b5fbb9.agriculture.FarmingGameTests::forageClimates);
+        TESTS.register("farming_wild_plants_established",()->dev.qube.spawn_9b5fbb9.agriculture.FarmingGameTests::wildPlantsEstablished);
         TESTS.register("wildlife_bear_runs_down_sheep",()->dev.qube.spawn_9b5fbb9.wildlife.WildlifeGameTests::bearRunsDownSheep);
     }
     public static void register(IEventBus bus){TESTS.register(bus);bus.addListener(IndustrialGameTests::tests);}

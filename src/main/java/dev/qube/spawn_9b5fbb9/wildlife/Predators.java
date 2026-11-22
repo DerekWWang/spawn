@@ -56,7 +56,7 @@ public final class Predators {
     private static final Set<String> SMALL=Set.of("minecraft:sheep","minecraft:goat","minecraft:pig","minecraft:chicken","minecraft:rabbit");
     private static final Set<String> LARGE=Set.of("minecraft:cow","minecraft:horse","minecraft:donkey","minecraft:mule","minecraft:llama","minecraft:camel");
     private static final Set<String> ALL=union(SMALL,LARGE);
-    private static final Set<String> MEAT=Set.of("beef","porkchop","mutton","chicken","rabbit","cod","salmon","rotten_flesh");
+    private static final Set<String> MEAT=Set.of("beef","porkchop","mutton","chicken","rabbit","cod","salmon","rotten_flesh","carcass");
     public static final Map<String,Species> SPECIES=Map.of(
         // A 40 kg wolf bolts up to 9 kg at a kill and can then go days; people are taken rarely, by packs, when starving or easy.
         "minecraft:wolf",new Species("minecraft:wolf",3,3,10,.40,.30,.5,false,false,0,2,Boldness.WEAK_OR_STARVING,SMALL,LARGE),

@@ -165,6 +165,14 @@ public final class Ledger {
         if(dev.qube.spawn_9b5fbb9.content.ItemAging.spoiled(stack)&&!id(stack).endsWith("spoiled_food"))return "Spoiled food is not cargo: it would have to be sorted from the sound";
         var inside=stack.get(DataComponents.CONTAINER);var data=dev.qube.spawn_9b5fbb9.content.ItemAging.data(stack);
         if(inside!=null&&inside.nonEmptyItems().iterator().hasNext()||data.getIntOr("water",0)>0||data.getBooleanOr("sealed",false))return "Empty the vessel first: bulk stowage keeps the vessel, not what is in it";
+        // Bulk stowage keeps only what a thing is and how old it is. Anything that holds or bears more (a filled bundle,
+        // a potion, an enchantment, writing, a map, wear, a name, a pot's making) would come out of the hold without it.
+        for(var type:stack.getComponentsPatch().keySet()){
+            if(type==DataComponents.CUSTOM_DATA||type==DataComponents.REPAIR_COST)continue;
+            if(type==DataComponents.CONTAINER&&(inside==null||!inside.nonEmptyItems().iterator().hasNext()))continue;
+            return "This is not plain stock: what it holds or bears would be lost in bulk stowage";
+        }
+        if(!data.getStringOr("potQuality","fine").equals("fine"))return "This is not plain stock: a jar's making would be lost in bulk stowage";
         return "";
     }
     /** Takes one real stack (at most a full stack) of the given item. Food comes out with the age it has reached. */

@@ -38,7 +38,7 @@ public final class ContentGameTests {
     }h.succeed();}
     public static void matureRiceFrost(GameTestHelper h){try(var clock=new CalendarScope(h)){
         long season=dev.qube.spawn_9b5fbb9.Config.SEASON_DAYS.get()*24000L,year=season*4,winter=Math.floorDiv(clock.start,year)*year+season*3+1;if(winter<clock.start)winter+=year;clock.at(winter);BlockPos pos=h.absolutePos(new BlockPos(1,1,1));h.getLevel().setBlock(pos.below(),Blocks.FARMLAND.defaultBlockState().setValue(FarmlandBlock.MOISTURE,7),3);h.getLevel().setBlock(pos.offset(1,0,0),Blocks.WATER.defaultBlockState(),3);var rice=SurvivalContent.CROPS.get("rice").get().getStateForAge(7);h.getLevel().setBlock(pos,rice,3);var all=dev.qube.spawn_9b5fbb9.agriculture.SeasonalCrops.records(h.getLevel());var data=new net.minecraft.nbt.CompoundTag();data.putLong("last",winter-1);data.putLong("growth",12*24000L);all.put(Long.toString(pos.asLong()),data);
-        h.assertTrue(rice.isRandomlyTicking(),"Mature rice cannot stop its calendar and become immune to autumn frost");rice.randomTick(h.getLevel(),pos,h.getLevel().getRandom());h.assertTrue(h.getLevel().getBlockState(pos).isAir(),"Unharvested mature rice must be lost at winter frost");
+        h.assertTrue(rice.isRandomlyTicking(),"Mature rice cannot stop its calendar and become immune to autumn frost");rice.randomTick(h.getLevel(),pos,h.getLevel().getRandom());h.assertTrue(h.getLevel().getBlockState(pos).isAir(),"Unharvested mature rice must be lost at winter frost (biome "+h.getLevel().getBiome(pos).getRegisteredName()+" at "+h.getLevel().getBiome(pos).value().getBaseTemperature()+")");
     }h.succeed();}
     public static void stationFuelCatchup(GameTestHelper h){var pos=h.absolutePos(new BlockPos(1,1,1));h.getLevel().setBlock(pos,SurvivalContent.KILN.get().defaultBlockState(),3);var kiln=(WorkstationEntity)h.getLevel().getBlockEntity(pos);kiln.input=new ItemStack(SurvivalContent.item("unfired_pot"));kiln.recipe="fire_pot";kiln.required=2000;kiln.fuel=8000;kiln.last=100;kiln.advance(h.getLevel(),10100);h.assertTrue(kiln.output.is(SurvivalContent.item("fired_pot"))&&kiln.fuel==6000,"Unloaded catch-up must consume only2000job heat ticks, preserving6000unused fuel");h.succeed();}
     public static void storedWeatherPause(GameTestHelper h){try(var clock=new CalendarScope(h)){var tool=new ItemStack(SurvivalContent.item("knapped_stone_pickaxe"));var tag=ItemAging.data(tool);tag.putLong("weatherTick",clock.start);tag.putDouble("weatherAge",20);ItemAging.data(tool,tag);var actor=h.spawn(EntityTypes.VILLAGER,new BlockPos(1,2,1));actor.setNoAi(true);actor.setItemInHand(InteractionHand.MAIN_HAND,tool);actor.tickCount=20;NeoForge.EVENT_BUS.post(new EntityTickEvent.Post(actor));clock.at(clock.start+40*24000L);NeoForge.EVENT_BUS.post(new EntityTickEvent.Post(actor));actor.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);var dropped=new net.minecraft.world.entity.item.ItemEntity(h.getLevel(),actor.getX(),actor.getY(),actor.getZ(),tool);h.getLevel().addFreshEntity(dropped);ItemAging.weather(dropped);h.assertTrue(dropped.getItem().is(SurvivalContent.item("knapped_stone_pickaxe")),"Forty stored days cannot become environmental weathering when a tool is dropped again");h.assertTrue(ItemAging.data(dropped.getItem()).getDoubleOr("weatherAge",0)<=20,"Storage must pause exposure rather than add unseen weather age");dropped.discard();actor.discard();}h.succeed();}
@@ -263,6 +263,43 @@ public final class ContentGameTests {
         h.assertTrue(ore.isAlive()&&ore.getAge()<0&&ore.getAge()>-32768&&!ore.getItem().has(DataComponents.CUSTOM_DATA),"Loose ore is kept from the sweep and can still join another heap: age "+ore.getAge());
         ore.discard();h.succeed();
     }}
+    /** Two kilns side by side serve two potters: the second is sent to the free one, not told the nearest is taken, and
+     * each finds and takes up their own work again. */
+    public static void twoKilnsTwoPotters(GameTestHelper h){
+        var west=kiln(h,2,2);var east=kiln(h,4,2);west.fuel=16000;east.fuel=16000;var first=potter(h,1,2);var second=potter(h,2,3);
+        first.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.CLAY_BALL,8));second.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.CLAY_BALL,8));
+        var a=SurvivalApi.work(first,"produce","fire_pot");
+        h.assertTrue(a.success()&&west.worker.equals(first.getUUID().toString()),"The first potter fires the kiln beside him: "+a.message());
+        // The second stands right beside the busy west kiln; the free east one is in reach, and he is sent to it.
+        var b=SurvivalApi.work(second,"produce","fire_pot");
+        h.assertTrue(b.success()&&east.worker.equals(second.getUUID().toString()),"The second potter is given the free kiln: "+b.message());
+        h.assertTrue(SurvivalApi.work(second,"station","").message().contains(east.getBlockPos().toShortString()),"His station is the one he works: "+SurvivalApi.work(second,"station","").message());
+        dev.qube.spawn_9b5fbb9.survival.LaborGuard.worked(first); // his firing went on a moment ago, with him beside it
+        var again=SurvivalApi.work(first,"produce","fire_pot");
+        h.assertTrue(again.message().startsWith("Took up")&&again.success(),"Asked again, the first potter takes up his own firing, and that is a success: "+again.message());
+        h.assertTrue(Production.cancel(second,west).equals("Someone else is working here."),"Nobody takes back another's unfinished work");
+        h.succeed();
+    }
+    /** A firing that runs by itself is no one's abandoned work, and a worn-out kiln is the last to be chosen. */
+    public static void unattendedAndWornKilns(GameTestHelper h){
+        var busy=kiln(h,2,2);var worn=kiln(h,2,4);var free=kiln(h,4,3);busy.fuel=16000;worn.fuel=16000;free.fuel=16000;worn.wear=256;
+        busy.input=new ItemStack(Items.BEEF);busy.recipe="cook_beef";busy.jobManual=false;busy.worker="";busy.required=1000;
+        var cook=potter(h,3,3);cook.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.BEEF));
+        var r=SurvivalApi.work(cook,"produce","cook_beef");
+        h.assertTrue(r.success()&&free.input.is(Items.BEEF),"The cook goes to the free kiln, not the one already cooking or the worn one: "+r.message());
+        h.succeed();
+    }
+    /** What a pot holds is an answer; spoiled grain is not food; and a hold keeps only plain stock. */
+    public static void statusSpoilageAndStowage(GameTestHelper h){
+        var actor=h.spawn(EntityTypes.VILLAGER,new BlockPos(1,2,1));SurvivalApi.enroll(actor);actor.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(SurvivalContent.item("fired_pot")));
+        var status=SurvivalApi.vessel(actor,"status");h.assertTrue(status.success()&&status.message().equals("Empty pot."),"A pot's status is reported as a success: "+status.message());
+        var wheat=new ItemStack(Items.WHEAT);var tag=ItemAging.data(wheat);tag.putDouble("foodAge",1e12);tag.putLong("freshTick",0);ItemAging.data(wheat,tag);ItemAging.update(wheat,h.getLevel(),1);
+        h.assertTrue(ItemAging.data(wheat).getBooleanOr("spoiled",false)&&!wheat.has(net.minecraft.core.component.DataComponents.FOOD),"Spoiled grain is spoiled, and does not become something to eat");
+        var bundle=new ItemStack(Items.BUNDLE);var inside=new net.minecraft.world.item.component.BundleContents.Mutable();inside.tryInsert(new ItemStack(Items.DIAMOND,8));bundle.set(net.minecraft.core.component.DataComponents.BUNDLE_CONTENTS,inside.toImmutable());
+        var pick=new ItemStack(Items.IRON_PICKAXE);pick.setDamageValue(40);
+        h.assertTrue(!dev.qube.spawn_9b5fbb9.industry.Ledger.unfit(bundle).isEmpty()&&!dev.qube.spawn_9b5fbb9.industry.Ledger.unfit(pick).isEmpty()&&dev.qube.spawn_9b5fbb9.industry.Ledger.unfit(new ItemStack(Items.COBBLESTONE,64)).isEmpty(),"A filled bundle and a worn pick are not bulk stock; cobblestone is");
+        h.succeed();
+    }
     /** A dead worker's job is taken up where it stands by the next hand that can do it. */
     public static void deadWorkersJobIsTakenUp(GameTestHelper h){
         var kiln=kiln(h,2,2);kiln.fuel=16000;var first=potter(h,1,2);var second=potter(h,3,2);

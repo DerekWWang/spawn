@@ -203,6 +203,7 @@ public class VehicleEntity extends Entity {
         if(!(hard||ground.is(Blocks.DIRT)||ground.is(Blocks.DIRT_PATH)||ground.is(Blocks.GRASS_BLOCK)))return;
         if(!cover.isAir()&&!(cover.canBeReplaced()&&cover.getFluidState().isEmpty()))return;
         // Whoever holds the handles needs the right to work that ground, as with a hoe.
+        if(driver==null||!level.getWorldBorder().isWithinBounds(soil)||!level.mayInteract(driver,soil))return; // nobody at the handles, or not their ground
         if(driver instanceof Player player&&(!player.mayBuild()||player.blockActionRestricted(level,soil,player instanceof ServerPlayer server?server.gameMode():net.minecraft.world.level.GameType.SURVIVAL)||!level.mayInteract(player,soil)))return;
         if(dev.qube.spawn_9b5fbb9.agriculture.SeasonalCrops.frozen(level,soil)){if(driver instanceof Player player&&tickCount%40==0)player.sendOverlayMessage(Component.literal("The ground is frozen hard: the share will not go in"));return;}
         // Stony or root-bound ground is only broken up by the first pass; the next turns it to tilth.
@@ -289,7 +290,8 @@ public class VehicleEntity extends Entity {
         long powder=Ledger.count(cargo,"minecraft:gunpowder")+Ledger.count(cargo,"spawn_9b5fbb9:powder_charge")/2+Ledger.count(cargo,"spawn_9b5fbb9:paper_cartridge")/96+Ledger.count(cargo,"spawn_9b5fbb9:explosive_shell")+charges/2;
         for(String volatileItem:List.of("minecraft:gunpowder","spawn_9b5fbb9:powder_charge","spawn_9b5fbb9:paper_cartridge","spawn_9b5fbb9:explosive_shell"))cargo.remove(volatileItem);
         int stacks=0;
-        for(String id:new ArrayList<>(cargo.keySet()))while(stacks<16&&cargo.containsKey(id)){ItemStack stack=Ledger.withdrawStack(cargo,id,level);if(stack.isEmpty())break;spawnAtLocation(level,stack);stacks++;}
+        // All the cargo spills: none of it vanishes with the wreck.
+        for(String id:new ArrayList<>(cargo.keySet()))while(cargo.containsKey(id)){ItemStack stack=Ledger.withdrawStack(cargo,id,level);if(stack.isEmpty())break;spawnAtLocation(level,stack);stacks++;}
         spawnAtLocation(level,new ItemStack(SurvivalContent.item("metal_scrap"),2));
         Vec3 at=position();discard();
         if(powder>0)level.explode(null,at.x,at.y+.5,at.z,(float)Math.min(7,1.5+Math.sqrt(powder)/3),true,Level.ExplosionInteraction.TNT);

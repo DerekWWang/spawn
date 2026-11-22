@@ -212,11 +212,14 @@ public final class Production {
         if(!(actor.level() instanceof ServerLevel level)||be.getLevel()!=level||!actor.isAlive()||!SurvivalApi.isHumanoid(actor)||actor.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(be.getBlockPos()))>36)return "A living humanoid must stand within six blocks in the same world.";
         Recipe r=RECIPES.get(recipe);if(r==null)return "Unknown process.";
         // Work left unfinished by a hand that is gone is taken up where it stands, by anyone who could have begun it.
-        if(!be.input.isEmpty()&&be.output.isEmpty()&&be.jobManual&&be.worker.isEmpty()&&be.required>0&&recipe.equals(be.recipe)){
+        if(!be.input.isEmpty()&&be.output.isEmpty()&&be.jobManual&&(be.worker.isEmpty()||be.worker.equals(actor.getUUID().toString()))&&be.required>0&&recipe.equals(be.recipe)){
             if(r.skill!=null&&SkillApi.level(actor,r.skill)<r.minimumSkill)return "Requires "+r.skill.name().toLowerCase(Locale.ROOT)+" level "+r.minimumSkill+".";
             if(!canWork(actor,r))return "Your body cannot perform this work (manipulation needs "+Math.round(r.minimumManipulation*100)+"%).";
-            if(!LaborGuard.mayStartForge(actor,be))return "Already performing manual labor; finish or pause the current job first.";
-            be.worker=actor.getUUID().toString();be.activeTicks=0;LaborGuard.claimForge(actor,be);be.setChanged();
+            // One's own work is only gone back to (it may already be going again with its worker beside it): only other work
+            // in hand stands in the way. Another's left work is taken up only by hands that are free.
+            boolean own=be.worker.equals(actor.getUUID().toString());
+            if(own?LaborGuard.worldBusy(actor)||LaborGuard.gridBusy(actor):!LaborGuard.mayStartForge(actor,be))return "Already performing manual labor; finish or pause the current job first.";
+            be.worker=actor.getUUID().toString();if(!own)be.activeTicks=0;LaborGuard.claimForge(actor,be);be.setChanged();
             return "Took up the unfinished "+be.recipe+": "+be.elapsed+" of "+be.required+" work ticks done.";
         }
         if(be.wear>=256)return "Workstation is worn out; replace its masonry.";
@@ -257,6 +260,7 @@ public final class Production {
     public static String cancel(net.minecraft.world.entity.LivingEntity actor,WorkstationEntity be){
         if(!(actor.level() instanceof ServerLevel level)||be.getLevel()!=level||!actor.isAlive()||!SurvivalApi.isHumanoid(actor)||actor.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(be.getBlockPos()))>36)return "Stand within six blocks of the workstation.";
         if(be.input.isEmpty())return "No unfinished input.";
+        if(!be.worker.isEmpty()&&!be.worker.equals(actor.getUUID().toString()))return "Someone else is working here.";
         ItemStack unfinished=be.input,secondary=be.secondary;be.input=ItemStack.EMPTY;be.secondary=ItemStack.EMPTY;be.pendingOutput=ItemStack.EMPTY;be.required=0;be.elapsed=0;be.worker="";be.setChanged();SurvivalApi.give(actor,unfinished);SurvivalApi.give(actor,secondary);return "Removed unfinished input and reserved supplies.";
     }
     public static String stockTrough(net.minecraft.world.entity.LivingEntity actor,WorkstationEntity be){
@@ -277,7 +281,14 @@ public final class Production {
         else if(held.isEmpty()&&!be.output.isEmpty())message=collect(player,be);
         else if(player.isShiftKeyDown()&&!be.input.isEmpty())message=cancel(player,be);
         else if(!be.input.isEmpty())message=be.jobManual&&be.worker.isEmpty()&&be.output.isEmpty()?start(player,be,be.recipe):"Processing "+be.recipe+": "+be.elapsed+"/"+be.required+" ticks; heat "+be.fuel;
-        else {String match=RECIPES.entrySet().stream().filter(e->e.getValue().input.equals(id(held))&&e.getValue().station.equals(stationId(be))&&(e.getValue().second.isEmpty()||e.getValue().second.equals("@safe_water")||e.getValue().second.equals(id(player.getOffhandItem())))).map(Map.Entry::getKey).findFirst().orElse("");message=start(player,be,match);}
+        else {
+            // Of the recipes the held things could start here, the one they fit best: what is in the other hand asked for by
+            // name, then enough of the main input, before one that merely does not object.
+            String other=id(player.getOffhandItem());
+            String match=RECIPES.entrySet().stream().filter(e->e.getValue().input.equals(id(held))&&e.getValue().station.equals(stationId(be))&&(e.getValue().second.isEmpty()||e.getValue().second.equals("@safe_water")||e.getValue().second.equals(other)))
+                .min(java.util.Comparator.comparingInt(e->(e.getValue().second.equals(other)&&!other.isEmpty()||e.getValue().second.equals("@safe_water")&&Pottery.isPot(player.getOffhandItem())?0:1)+(held.getCount()>=e.getValue().count?0:10)))
+                .map(Map.Entry::getKey).orElse("");
+            message=start(player,be,match);}
         player.sendOverlayMessage(Component.literal(message));
     }
 }

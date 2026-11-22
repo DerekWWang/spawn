@@ -78,7 +78,7 @@ public final class Culture extends SavedData {
     /** The society a person's work is credited to: a player's own, a team's, or a lone actor's. */
     public static String society(LivingEntity actor){
         if(actor instanceof ServerPlayer player)return Society.keyOf(player);
-        var team=actor.getTeam();return team!=null?"team:"+team.getName():"actor:"+actor.getStringUUID();
+        var team=actor.getTeam();return team!=null&&dev.qube.spawn_9b5fbb9.Config.bool(dev.qube.spawn_9b5fbb9.Config.SHARE_WITH_TEAM)?"team:"+team.getName():"actor:"+actor.getStringUUID();
     }
     /** A practised hand makes a better thing: half worth from a beginner, half as much again from a master. */
     public static double quality(double skill){return skill<0?1:Math.clamp(.5+skill/20,.5,1.5);}
@@ -130,7 +130,7 @@ public final class Culture extends SavedData {
         int monumentWorth=0;var list=new JsonArray();
         for(int i=0;i<data.monuments.size();i++){
             var monument=data.monuments.get(i);if(!monument.society.equals(society))continue;var at=BlockPos.of(monument.pos);
-            if(monument.dimension.equals(dimension)&&level.hasChunkAt(at)){
+            if(monument.dimension.equals(dimension)&&level.hasChunksAt(at.offset(-REACH,0,-REACH),at.offset(REACH,0,REACH))){
                 var now=survey(level,at);
                 if(now.worth()!=monument.worth||now.statues!=monument.statues||now.columns!=monument.columns||now.floor()!=monument.floor){monument=new Monument(society,dimension,monument.pos,now.worth(),now.statues,now.columns,now.floor(),monument.day);data.monuments.set(i,monument);data.setDirty();}
             }

@@ -45,6 +45,7 @@ public class ShotEntity extends Entity implements ItemSupplier {
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float amount){return false;}
     public Entity ownerEntity(){return owner!=null&&level() instanceof ServerLevel level?level.getEntity(owner):null;}
     @Override public void tick(){
+        if(stale){discard();return;}
         super.tick();
         if(!(level() instanceof ServerLevel level))return;
         Vec3 from=position(),motion=getDeltaMovement(),to=from.add(motion);
@@ -70,6 +71,8 @@ public class ShotEntity extends Entity implements ItemSupplier {
         double slowed=1-drag*motion.length();setPos(to.x,to.y,to.z);setDeltaMovement(motion.x*slowed,motion.y*slowed-Siege.GRAVITY,motion.z*slowed);
         if(tickCount%2==0)level.sendParticles(ParticleTypes.SMOKE,to.x,to.y,to.z,1,0,0,0,0);
     }
-    @Override protected void readAdditionalSaveData(ValueInput input){}
+    // A shot keeps none of its flight in a save (power, drag, burst): one found on loading fell long ago, and is gone.
+    private boolean stale;
+    @Override protected void readAdditionalSaveData(ValueInput input){stale=true;}
     @Override protected void addAdditionalSaveData(ValueOutput output){}
 }

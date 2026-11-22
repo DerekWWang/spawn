@@ -223,7 +223,7 @@ public final class Military {
         if(obeying.isEmpty())return fail("None of those are in your service");
         Vec3 facing=Vec3.directionFromRotation(0,commander.getYRot()),right=new Vec3(-facing.z,0,facing.x);int index=0;
         for(LivingEntity soldier:obeying){
-            var service=record(soldier);VehicleEntity old=vehicle(level,service.getStringOr("target",""));if(old!=null&&!type.equals("crew"))old.crew.remove(soldier.getUUID().toString());
+            var service=record(soldier);VehicleEntity old=vehicle(level,service.getStringOr("target",""));if(old!=null&&!(type.equals("crew")&&target!=null&&old.getUUID().equals(target.getUUID())))old.crew.remove(soldier.getUUID().toString());
             service.putString("order",type);service.remove("target");service.remove("stranded");service.putInt("slot",index);
             if(target!=null)service.putString("target",target.getUUID().toString());
             if(position!=null){
@@ -473,7 +473,7 @@ public final class Military {
     private static void fight(Mob soldier,LivingEntity target,ServerLevel level,CompoundTag service,SurvivalState body,String mode){
         ItemStack weapon=soldier.getMainHandItem();Weapon kind=kind(weapon);long now=level.getGameTime();double distance=soldier.distanceTo(target);
         soldier.getLookControl().setLookAt(target,30,30);
-        boolean ammunition=switch(kind){case BOW,CROSSBOW->service.getIntOr("arrows",0)>0;case MUSKET->Firearms.loaded(weapon)&&!Firearms.flintWorn(weapon)||(service.getIntOr("cartridges",0)>0||service.getBooleanOr("ramming",false))&&(!Firearms.flintWorn(weapon)||service.getIntOr("flints",0)>0);default->false;};
+        boolean ammunition=switch(kind){case BOW,CROSSBOW->service.getIntOr("arrows",0)>0;case MUSKET->(Firearms.loaded(weapon)||service.getIntOr("cartridges",0)>0||service.getBooleanOr("ramming",false))&&(!Firearms.flintWorn(weapon)||service.getIntOr("flints",0)>0);default->false;};
         if(kind!=Weapon.MELEE&&ammunition&&!mode.equals("charge")&&body.manipulation()>=.2){
             double range=switch(kind){case BOW->24;case CROSSBOW->40;default->48;};
             if(distance>range||!soldier.hasLineOfSight(target)){if(mode.equals("fire")||mode.equals("hold"))halt(soldier);else go(soldier,target.position(),1.1);return;}

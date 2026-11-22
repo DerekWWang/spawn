@@ -166,7 +166,7 @@ public final class Collapse {
                 entity.setHurtsEntities(2.0F, 40);
                 falling++;
             } else {
-                level.destroyBlock(pos, false);
+                level.destroyBlock(pos, true);
             }
             n++;
         }

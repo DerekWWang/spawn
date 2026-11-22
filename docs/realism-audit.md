@@ -300,6 +300,15 @@ cross, and none is hidden behind a number that pretends otherwise.
 
 ## Verification
 
+Version Spruce (1.0.0), frozen 2026-11-21: five independent reviews, one per group of mechanics, found 36
+faults and every one was fixed. Among them were wild cocoa reset to a seedling and killed by winter world-wide,
+a sickle in a grain field giving both grain and the crop, spoiled grain turning into endless food, cargo lost
+when a wreck spilled only sixteen stacks or a hold stowed a filled bundle, a collapse destroying blocks without
+drops, a musket left silent with a loaded gun, shells in flight revived on load without their power, and a
+station chooser that sent workers to a busy kiln with a free one beside it. After the fixes, 257 GameTests
+pass, along with the 17-step lifecycle suite, the 13-step live interface suite and 40 bot unit tests. A
+20-minute commander evaluation on the pinned forest-lake world ended with everyone alive and no host stalls.
+
 An independent re-check of this report against the code and published figures found, and this
 pass then fixed: a standing fire that doubled a running engine's coal; cleanroom yield compounding
 over seven steps; gunpowder charged with sacks of charcoal as if they were kilograms; generators

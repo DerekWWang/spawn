@@ -75,7 +75,8 @@ public final class ItemAging {
         tag.putLong("freshTick",now);tag.putDouble("foodAge",age);data(stack,tag);
         if(age>=shelfLife(stack) && !stack.is(SurvivalContent.item("spoiled_food"))) {
             tag.putBoolean("spoiled",true);data(stack,tag);
-            stack.set(DataComponents.FOOD,new net.minecraft.world.food.FoodProperties.Builder().nutrition(1).saturationModifier(0).build());
+            // Spoiled food is barely food; spoiled grain (which was never eaten as it is) is only spoiled.
+            if(stack.has(DataComponents.FOOD))stack.set(DataComponents.FOOD,new net.minecraft.world.food.FoodProperties.Builder().nutrition(1).saturationModifier(0).build());
         }
     }
     /** Gives food the age it has reached, as of now: for what comes out of bulk stowage, where age is kept by kind and not by stack. */

@@ -47,16 +47,19 @@ public final class Pottery {
             case "boil" -> {
                 if(sealed)return "Open the pot before boiling.";if(waterUnits(pot)<=0)return "Collect water first.";
                 BlockPos fire=null;for(BlockPos pos:BlockPos.betweenClosed(actor.blockPosition().offset(-3,-2,-3),actor.blockPosition().offset(3,2,3)))if(actor.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos))<=16&&heat(level,pos)){fire=pos.immutable();break;}
-                if(fire==null)return "Stand beside a lit fire.";tag.putLong("boilAt",fire.asLong());tag.putBoolean("boiling",true);ItemAging.data(pot,tag);return "Hold the open pot near the fire for 1000 ticks.";
+                if(fire==null)return "Stand beside a lit fire.";tag.putLong("boilAt",fire.asLong());tag.putBoolean("boiling",true);tag.putLong("boilProgress",0);ItemAging.data(pot,tag);return "Hold the open pot near the fire for 1000 ticks.";
             }
             case "seal" -> {
                 if(sealed){tag.putBoolean("sealed",false);ItemAging.data(pot,tag);SurvivalApi.give(actor,new ItemStack(SurvivalContent.item("pot_lid")));return "Opened pot and recovered its lid.";}
-                ItemStack lid=actor.getOffhandItem();if(!lid.is(SurvivalContent.item("pot_lid")))return "Hold a pottery lid in your offhand.";lid.shrink(1);tag.putBoolean("sealed",true);tag.putBoolean("boiling",false);ItemAging.data(pot,tag);return "Pot sealed; food lasts "+String.format(java.util.Locale.ROOT,"%.1f",1/preservationRate(pot))+" times longer.";
+                ItemStack lid=actor.getOffhandItem();if(!lid.is(SurvivalContent.item("pot_lid")))return "Hold a pottery lid in your offhand.";lid.shrink(1);tag.putBoolean("sealed",true);tag.putBoolean("boiling",false);tag.putLong("boilProgress",0);ItemAging.data(pot,tag);return "Pot sealed; food lasts "+String.format(java.util.Locale.ROOT,"%.1f",1/preservationRate(pot))+" times longer.";
             }
             case "store","retrieve" -> {
                 if(waterUnits(pot)>0)return "Empty the water before storing food.";
-                if(sealed){tag.putBoolean("sealed",false);ItemAging.data(pot,tag);SurvivalApi.give(actor,new ItemStack(SurvivalContent.item("pot_lid")));}
                 List<ItemStack> items=new ArrayList<>(pot.getOrDefault(DataComponents.CONTAINER,ItemContainerContents.EMPTY).itemCopies().toList());
+                // What cannot be done does not unseal the pot: its lid comes off only for food going in or coming out.
+                if(operation.equals("store")){ItemStack food=actor.getOffhandItem();if(!ItemAging.isFood(food)||food.has(DataComponents.CONTAINER))return "Hold unpackaged food in your offhand.";if(items.size()>=capacity(pot))return "Pot is full.";}
+                else if(items.isEmpty())return "Pot is empty.";
+                if(sealed){tag.putBoolean("sealed",false);ItemAging.data(pot,tag);SurvivalApi.give(actor,new ItemStack(SurvivalContent.item("pot_lid")));}
                 if(operation.equals("store")){ItemStack food=actor.getOffhandItem();if(!ItemAging.isFood(food)||food.has(DataComponents.CONTAINER))return "Hold unpackaged food in your offhand.";if(items.size()>=capacity(pot))return "Pot is full.";ItemAging.update(food,level,1);items.add(food.copy());food.setCount(0);pot.set(DataComponents.CONTAINER,ItemContainerContents.fromItems(items));wear(pot,1,actor);return "Food stored; use a lid to preserve it.";}
                 if(items.isEmpty())return "Pot is empty.";ItemStack out=items.removeLast();pot.set(DataComponents.CONTAINER,ItemContainerContents.fromItems(items));SurvivalApi.give(actor,out);wear(pot,1,actor);return "Retrieved food; pot remains open.";
             }

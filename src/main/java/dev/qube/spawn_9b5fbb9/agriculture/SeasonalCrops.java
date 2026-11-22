@@ -94,10 +94,12 @@ public final class SeasonalCrops {
         Schedule r=schedule(crop);if(r==null)return true;
         crop=ContentDefinitions.id(qualified(crop)).getPath();
         int season=season(now),day=seasonDay(now);if((r.mask&(1<<season))==0)return false;
-        if(crop.equals("maize_crop")||crop.contains("melon"))return season==0?day>=15:season==1&&day<=18;
+        // Late spring to early summer: from day 15 of a 28-day spring to day 18 of summer, in proportion to the season's length.
+        int length=Config.SEASON_DAYS.get();
+        if(crop.equals("maize_crop")||crop.contains("melon"))return season==0?day>=Math.max(1,Math.round(length*15f/28)):season==1&&day<=Math.max(1,Math.round(length*18f/28));
         return true;
     }
-    public static void init(){NeoForge.EVENT_BUS.addListener(SeasonalCrops::bonemeal);NeoForge.EVENT_BUS.addListener(SeasonalCrops::plant);NeoForge.EVENT_BUS.addListener(SeasonalCrops::placed);NeoForge.EVENT_BUS.addListener(SeasonalCrops::broken);NeoForge.EVENT_BUS.addListener(SeasonalCrops::tooltip);NeoForge.EVENT_BUS.addListener(SeasonalCrops::nativeHarvest);NeoForge.EVENT_BUS.addListener(SeasonalCrops::nativeTill);NeoForge.EVENT_BUS.addListener(SeasonalCrops::practiceTick);}
+    public static void init(){NeoForge.EVENT_BUS.addListener(SeasonalCrops::bonemeal);NeoForge.EVENT_BUS.addListener(SeasonalCrops::plant);NeoForge.EVENT_BUS.addListener(SeasonalCrops::placed);NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH,SeasonalCrops::broken);NeoForge.EVENT_BUS.addListener(SeasonalCrops::tooltip);NeoForge.EVENT_BUS.addListener(SeasonalCrops::nativeHarvest);NeoForge.EVENT_BUS.addListener(SeasonalCrops::nativeTill);NeoForge.EVENT_BUS.addListener(SeasonalCrops::practiceTick);}
     private static void bonemeal(BonemealEvent event){if(isPlant(event.getState()))event.setSuccessful(false);}
     private static boolean isPlant(BlockState state){return requiresCalendarTick(state)||state.getBlock() instanceof CropBlock||state.getBlock() instanceof BonemealableBlock;}
     /** Which blocks the current rules cover, remembered per block: the answer is asked for every random tick the world takes. */
@@ -151,7 +153,7 @@ public final class SeasonalCrops {
             long required=(id.equals("sugar_cane")?6:4)*DAY;
             if(old.getLongOr("growth",0)<required)event.getDrops().clear();
         }
-        Schedule definition=schedule(BuiltInRegistries.BLOCK.getKey(event.getState().getBlock()).toString());boolean frost=!WorldEnvironment.active(level)&&definition!=null&&definition.frost&&season(now)==3;
+        Schedule definition=schedule(BuiltInRegistries.BLOCK.getKey(event.getState().getBlock()).toString());boolean frost=!WorldEnvironment.active(level)&&definition!=null&&definition.frost&&season(now)==3&&frostBiome(level.getBiome(event.getPos()).value().getBaseTemperature());
         if(frost&&(id.equals("rice_crop")||old.getLongOr("growth",0)<definition.days*DAY))event.getDrops().clear();
         if(!old.isEmpty()){all.remove(key);}
         // Practice belongs to the timed work transaction; a raw block-destruction event carries no labor credit.
@@ -159,9 +161,10 @@ public final class SeasonalCrops {
         if(frost)return;
         String crop=id.substring(0,id.length()-5);int age=event.getState().getValue(CropBlock.AGE);
         if(definition==null||old.getLongOr("growth",0)<definition.days*DAY)age=0;
-        Block.popResource(level,event.getPos(),new ItemStack(SurvivalContent.item(crop+"_seeds"),age==7?3:1));
-        if(age==7){String out=switch(crop){case "rice"->"rice_grain";case "fiber"->"plant_fiber";case "medicinal"->"medicinal_leaves";case "flax"->"flax_fiber";case "pea"->"peas";case "yarrow"->"yarrow_leaves";case "bramble"->"blackberries";default->"maize";};Block.popResource(level,event.getPos(),new ItemStack(SurvivalContent.item(out),3));}
+        drop(event,new ItemStack(SurvivalContent.item(crop+"_seeds"),age==7?3:1));
+        if(age==7){String out=switch(crop){case "rice"->"rice_grain";case "fiber"->"plant_fiber";case "medicinal"->"medicinal_leaves";case "flax"->"flax_fiber";case "pea"->"peas";case "yarrow"->"yarrow_leaves";case "bramble"->"blackberries";default->"maize";};drop(event,new ItemStack(SurvivalContent.item(out),3));}
     }
+    private static void drop(net.neoforged.neoforge.event.level.BlockDropsEvent event,ItemStack stack){var p=event.getPos();event.getDrops().add(new net.minecraft.world.entity.item.ItemEntity(event.getLevel(),p.getX()+.5,p.getY()+.5,p.getZ()+.5,stack));}
     public static boolean berries(BlockState state){String id=BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();return id.equals("sweet_berry_bush")||id.equals("cave_vines")||id.equals("cave_vines_plant");}
     public static Skill harvestSkill(ServerLevel level,BlockPos pos,BlockState state){if(state.getBlock() instanceof dev.qube.spawn_9b5fbb9.content.FruitTreeBlock)return Skill.FORAGING;return state.getBlock() instanceof CropBlock||state.getBlock() instanceof StemBlock||state.is(Blocks.MELON)||state.is(Blocks.PUMPKIN)||records(level).getCompoundOrEmpty(Long.toString(pos.asLong())).getBooleanOr("sown",false)?Skill.FARMING:Skill.FORAGING;}
     public static boolean harvestReady(ServerLevel level,BlockPos pos,BlockState state){
@@ -230,9 +233,6 @@ public final class SeasonalCrops {
         }
         soil.putDouble("water",water);soil.putLong("last",now);return new double[]{growth,frost?1:0};
     }
-    /** Tilled ground left bare. Vanilla lets dry farmland slump back to dirt within a minute or two; turned soil really lies
-     * open for weeks before weeds and rain close it. It takes water as vanilla farmland does, and goes back to dirt only
-     * after lying bare and dry for a whole season. */
     /** Ground frozen hard: the air well below freezing where the regional model runs, else the depth of winter where the biome's
      * mean less its seasonal swing is below freezing. Neither a hoe nor a plough breaks it. */
     public static boolean frozen(ServerLevel level,BlockPos pos){
@@ -241,6 +241,14 @@ public final class SeasonalCrops {
         return frozenBiome(level.getBiome(pos).value().getBaseTemperature(),season(now));
     }
     public static boolean frozenAir(double celsius){return celsius<-2;}
+    /** Without the regional model: whether a winter night here falls below freezing (the biome's mean, less its seasonal
+     * swing, less the cold of the night), which kills a tender crop. A frost, far short of ground frozen hard. Dry lands
+     * (desert, dry savanna) lose their heat to clear skies, and their winter nights freeze however hot their days. */
+    public static boolean frostBiome(float biomeTemperature){
+        float t=biomeTemperature;if(t>=1.5)return true;
+        double mean=t<.3?4:t<.65?10:t<.9?15:25,swing=mean>=22?2:10;
+        return mean-swing-6<0;
+    }
     public static boolean frozenBiome(float biomeTemperature,int season){
         if(season!=3)return false;
         float t=biomeTemperature;double mean=t<.3?4:t<.65?10:t<.9?15:t<1.5?25:28,swing=mean>=22?2:10;
@@ -248,6 +256,9 @@ public final class SeasonalCrops {
     }
     /** Ground has just been turned: whatever clock it kept while it lay bare before starts again. */
     public static void tilled(ServerLevel level,BlockPos pos){var all=records(level);String key=soilKey(pos);var soil=all.getCompoundOrEmpty(key);if(soil.contains("bareSince")){soil.remove("bareSince");all.put(key,soil);}}
+    /** Tilled ground left bare. Vanilla lets dry farmland slump back to dirt within a minute or two; turned soil really lies
+     * open for weeks before weeds and rain close it. It takes water as vanilla farmland does, and goes back to dirt only
+     * after lying bare and dry for a whole season. */
     public static boolean farmland(BlockState state,ServerLevel level,BlockPos pos){
         var above=level.getBlockState(pos.above());if(!above.isAir()&&!above.canBeReplaced())return false;
         boolean water=level.isRainingAt(pos.above())||net.neoforged.neoforge.common.FarmlandWaterManager.hasBlockWaterTicket(level,pos)
@@ -270,7 +281,12 @@ public final class SeasonalCrops {
         String type=BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
         if(!data.getStringOr("type",type).equals(type)){data=new CompoundTag();}
         // Nothing on record when it is first looked at: it was not sown or grown from anything sown, so it is wild and already established.
-        if(data.isEmpty())data.putBoolean("wild",true);
+        if(data.isEmpty()){
+            data.putBoolean("wild",true);
+            // As far grown as it stands: a ripe wild pod is ripe, an unripe one part-way, and anything ageless full-grown.
+            int stage=1,stages=1;for(var property:state.getProperties())if(property instanceof IntegerProperty p&&p.getName().equals("age")){stage=state.getValue(p);stages=Math.max(1,Collections.max(p.getPossibleValues()));}
+            data.putLong("growth",rule.days*DAY*stage/stages);
+        }
         long last=data.getLongOr("last",now);long growth=data.getLongOr("growth",0);long duration=rule.days*DAY;
         if(data.getBooleanOr("fruited",false)&&(id.contains("melon_stem")||id.contains("pumpkin_stem")))duration=(id.contains("melon")?3:4)*DAY;
         boolean berries=id.equals("sweet_berry_bush")||id.startsWith("cave_vines");
@@ -288,7 +304,7 @@ public final class SeasonalCrops {
             double earned=result[0]+data.getDoubleOr("growthFraction",0);growth+=(long)earned;data.putDouble("growthFraction",earned-(long)earned);
             if(level.getBlockState(ground).is(Blocks.FARMLAND))level.setBlock(ground,level.getBlockState(ground).setValue(FarmlandBlock.MOISTURE,soil.getDoubleOr("water",0)>.25?7:0),2);
         }else for(long cursor=now-remaining;cursor<now;){long end=Math.min(now,(Math.floorDiv(cursor,DAY)+1)*DAY);int season=season(cursor);boolean warmSeason=season!=3;
-            if(rule.frost&&season==3&&(growth<duration||id.equals("rice_crop"))){level.destroyBlock(pos,false);all.remove(key);return true;}
+            if(rule.frost&&season==3&&frostBiome(temperature)&&(growth<duration||id.equals("rice_crop"))){level.destroyBlock(pos,false);all.remove(key);return true;}
             if(suitable&&(warmSeason||id.contains("mushroom"))){growth+=end-cursor;}cursor=end;
         }
         data.putString("type",type);data.putLong("last",now);data.putLong("growth",growth);data.putLong("born",data.getLongOr("born",now));

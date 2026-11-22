@@ -296,7 +296,7 @@ public final class SurvivalEvents {
         String id=BuiltInRegistries.ITEM.getKey(e.getItemStack().getItem()).getPath();String action=
             id.matches("(wool|fiber)_(shirt|pants|jacket|shoes)")?"clothe":
             e.getEntity().isShiftKeyDown()&&(id.equals("yarn")||id.equals("cordage"))&&BuiltInRegistries.ITEM.getKey(e.getItemStack().getItem()).getNamespace().equals("spawn_9b5fbb9")?"mend":
-            java.util.Set.of("bandage","painkiller","antitoxin","antiseptic","antibiotic").contains(id)?"treat":
+            java.util.Set.of("bandage","painkiller","antitoxin","antiseptic","antibiotic","febrifuge").contains(id)?"treat":
             id.equals("wooden_toy")?"play":e.getItemStack().is(Items.BOOK)?"read":null;
         if(action!=null){var result=SurvivalApi.act(e.getEntity(),action,null,e.getHand());e.getEntity().sendOverlayMessage(Component.literal(result.message()));e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);}
     }
@@ -307,7 +307,7 @@ public final class SurvivalEvents {
             var result=SurvivalApi.act(e.getEntity(),"feed",other,e.getHand());e.getEntity().sendOverlayMessage(Component.literal(result.message()));e.setCanceled(true);e.setCancellationResult(InteractionResult.SUCCESS);
         }else if(e.getEntity().isShiftKeyDown()&&id.matches("(wool|fiber)_(shirt|pants|jacket|shoes)")&&SurvivalApi.isHumanoid(other)){
             var result=SurvivalApi.act(e.getEntity(),"clothe",other,e.getHand());e.getEntity().sendOverlayMessage(Component.literal(result.message()));e.setCanceled(true);e.setCancellationResult(InteractionResult.SUCCESS);
-        }else if(java.util.Set.of("bandage","painkiller","antitoxin","antiseptic","antibiotic").contains(id)){
+        }else if(java.util.Set.of("bandage","painkiller","antitoxin","antiseptic","antibiotic","febrifuge").contains(id)){
             var result=SurvivalApi.act(e.getEntity(),"treat",other,e.getHand());e.getEntity().sendOverlayMessage(Component.literal(result.message()));e.setCanceled(true);e.setCancellationResult(InteractionResult.SUCCESS);
         }else if(e.getEntity().isShiftKeyDown()){
             var result=SurvivalApi.act(e.getEntity(),"social",other);e.getEntity().sendSystemMessage(Component.literal(SurvivalApi.isHumanoid(other)?SurvivalApi.inspect(other):result.message()));

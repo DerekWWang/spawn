@@ -137,8 +137,10 @@ public final class TechTreeCommand {
     }
 
     private static int make(CommandContext<CommandSourceStack> ctx, int times) throws CommandSyntaxException {
-        HandWork.start(ctx.getSource().getPlayerOrException(), StringArgumentType.getString(ctx, "function"), times);
-        return 1;
+        String said = HandWork.start(ctx.getSource().getPlayerOrException(), StringArgumentType.getString(ctx, "function"), times);
+        // The refusal for missing materials is already a chat line; every other outcome is answered here, as a command's reply.
+        if (!said.startsWith("Cannot do")) ctx.getSource().sendSuccess(() -> Component.literal(said), false);
+        return said.startsWith("Started") ? 1 : 0;
     }
 
     /** The route from what the society knows to a function or item, one step per line. */

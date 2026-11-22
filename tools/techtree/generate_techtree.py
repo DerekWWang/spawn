@@ -1070,6 +1070,15 @@ def owned(ref):
     return ":" not in ref and ref in OWNED
 
 
+# A plough is drawn by a team, not built out of one: the sheet's P-277 consumes a draft ox to make a plough. The
+# survival plough is drawn by tamed horses only, and is made at a workshop from timber, iron, rivets and a harness.
+for _fn in M.functions:
+    if _fn["id"] == "P-277":
+        if any(i["ref"] == "item:draft_ox" for i in _fn["inputs"]) and "draft_ox" in M.items:
+            M.items["draft_ox"]["usedBy"] = max(0, M.items["draft_ox"].get("usedBy", 1) - 1)
+        _fn["inputs"] = [i for i in _fn["inputs"] if i["ref"] != "item:draft_ox"]
+        _fn["mechanism"] = ("An iron blade cuts a slice of soil and a curved board turns it over, burying weeds and bringing "
+                            "up fresh earth. A team of tamed horses, harnessed to it, supplies a pull no digger can.")
 for _d in list(M.items.values()) + list(M.stations.values()) + list(M.blocks):
     if _d["id"] in OWNED:
         _d["survival"] = True

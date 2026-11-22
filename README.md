@@ -2,6 +2,8 @@
 
 A Minecraft 26.3 / NeoForge 26.3.0.77 survival overhaul. Mod ID: `spawn_9b5fbb9`.
 
+Version **Spruce** (1.0.0), frozen on 2026-11-21. Versions are named after plants; the git tag `spruce` marks this one.
+
 ## Tectonic geography and regional climate
 
 The explicit Tectonic profile integrates **Tectonic 3.0.32 + Lithostitched 2.0.6**
@@ -111,7 +113,12 @@ shift-use to recover unfinished input. For an exact tool/process choice, use
 `/survival recipes` and `/survival produce <recipe>` while holding its main input
 and the secondary supply in your offhand. `/survival station` shows progress;
 `/survival fuel` and `/survival collect` operate the nearest station within six
-blocks.
+blocks. Where several stations of a kind stand within reach, the commands mean
+the one you are working: `produce` goes to your own unfinished work (or work of
+that kind left by someone gone), else a free station, and only then says the
+nearest is occupied; `station` and `collect` look at your own station first.
+Asked to produce again at a station where your own work stands half done, you
+take it up where you left it.
 
 ## Learned skills and specialists
 

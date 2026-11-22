@@ -12,7 +12,7 @@ const str = { type: 'string' }
 const obj = (props, required = []) => ({ type: 'object', properties: props, required, additionalProperties: false })
 const actor = { type: 'string', enum: ACTORS, description: 'who' }
 const TASKS = {
-  make: '{item, count?} come to hold `count` of an item by any way the world allows: the person weighs every recipe, station process, hand craft and natural source for it, gathers and makes the ingredients, sets down a crafting table or station if one is needed, and tries the next way when one fails; the result has a trace of what was tried',
+  make: '{item, count?} come to hold `count` of an item by any way the world allows: the person weighs every recipe, station process, hand craft and natural source for it, gathers and makes the ingredients, sets down a crafting table or station if one is needed (another one if every one in reach is in use), fuels it, works at it until the product is done and takes it, and tries the next way when one fails; the result has a trace of what was tried. One make order is enough for a whole chain: there is no need to start or collect station work by command',
   go: '{x, z, within?} walk there over dry land; never wades into water',
   go_to: '{name, within?} walk to another person',
   gather: '{what, count?, radius?} take the nearest blocks whose id contains `what` ("oak_log", "sand", "gravel"...) by whatever the world requires (timed hand-gathering, timed mining, or breaking), and pick up the drops; or {x, y, z} for one block',

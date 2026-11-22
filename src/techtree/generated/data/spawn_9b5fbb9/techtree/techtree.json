@@ -2390,7 +2390,7 @@
       "madeBy": [
         "P-036"
       ],
-      "usedBy": 2,
+      "usedBy": 1,
       "stack": 64,
       "shape": "carcass"
     },
@@ -13903,11 +13903,6 @@
           "ref": "item:leather",
           "name": "Leather",
           "count": 1
-        },
-        {
-          "ref": "item:draft_ox",
-          "name": "Draft ox",
-          "count": 1
         }
       ],
       "outputs": [
@@ -13926,7 +13921,7 @@
       "theory": [
         "T-06"
       ],
-      "mechanism": "An iron blade cuts a slice of soil and a curved board turns it over, burying weeds and bringing up fresh earth. An ox team supplies a pull no digger can.",
+      "mechanism": "An iron blade cuts a slice of soil and a curved board turns it over, burying weeds and bringing up fresh earth. A team of tamed horses, harnessed to it, supplies a pull no digger can.",
       "notes": "Opens heavy, fertile soils that a hoe cannot work.",
       "era": 3,
       "eraName": "Metals",

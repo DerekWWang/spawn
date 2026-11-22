@@ -68,7 +68,7 @@ function join (name) {
       if (!text.trim() || /^\s*\{/.test(text)) return
       const line = text.length > 20000 ? text.slice(0, 20000) : text
       if (position === 'chat') return hear(line)
-      if (position === 'game_info') { actor.system.push({ at: Date.now(), text: '[bar] ' + line }); return }
+      if (position === 'game_info') { actor.system.push({ at: Date.now(), text: '[bar] ' + line }); if (actor.system.length > 200) actor.system.splice(0, actor.system.length - 200); return }
       // System lines: command replies are taken from here; announcements (deaths, joins) are heard by all.
       actor.system.push({ at: Date.now(), text: line })
       if (actor.system.length > 200) actor.system.splice(0, actor.system.length - 200)
@@ -281,4 +281,7 @@ const handlers = {
     })
   })
   server.listen(PORT, '127.0.0.1', () => raw('host listening on', PORT))
+  // One process holds every body's connection: a stall of more than a few seconds risks them all. Note any.
+  let tick = Date.now()
+  setInterval(() => { const lag = Date.now() - tick - 500; tick = Date.now(); if (lag > 2000) { raw('event loop stalled for', lag, 'ms'); record({ stalled: lag }) } }, 500)
 })().catch(error => { raw('host failed:', error.stack); process.exit(1) })

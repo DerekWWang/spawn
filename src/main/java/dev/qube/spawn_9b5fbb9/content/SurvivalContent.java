@@ -127,6 +127,9 @@ public final class SurvivalContent {
         TESTS.register("content_plain_goods_stack",()->ContentGameTests::plainGoodsStack);
         TESTS.register("content_loose_egg_rots",()->ContentGameTests::looseEggRots);
         TESTS.register("content_dead_workers_job_taken_up",()->ContentGameTests::deadWorkersJobIsTakenUp);
+        TESTS.register("content_two_kilns_two_potters",()->ContentGameTests::twoKilnsTwoPotters);
+        TESTS.register("content_unattended_and_worn_kilns",()->ContentGameTests::unattendedAndWornKilns);
+        TESTS.register("content_status_spoilage_stowage",()->ContentGameTests::statusSpoilageAndStowage);
         TESTS.register("content_slow_hand_needs_more_fire",()->ContentGameTests::slowHandNeedsMoreFire);
         TESTS.register("content_furnace_stays_cold",()->ContentGameTests::furnaceStaysCold);
         TESTS.register("content_ore_lies_in_one_heap",()->ContentGameTests::oreLiesInOneHeap);

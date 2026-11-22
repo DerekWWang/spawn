@@ -261,9 +261,105 @@ async function climbOut (actor) {
   return false
 }
 /** Walk to within `within` blocks of (x, z) on dry land. */
-async function walk (actor, x, z, within = 1.5) {
+/** The long way round, planned coarsely: squares `step` blocks apart on dry ground (through woods, not over the canopy),
+ * a rise of at most four between neighbours, water and land not yet seen shut. Answers waypoints a fine search can join
+ * up, or null when the land in sight has no dry way. A lake is gone round, not swum. */
+async function overland (bot, goal, step = 4, maxCells = 4000, budgetMs = 1500) {
+  const o = bot.entity.position.floored(); const ref = o.y
+  const memo = new Map()
+  const ground = (x, z) => {
+    const k = x + ',' + z; if (memo.has(k)) return memo.get(k)
+    let v = null
+    for (let y = ref + 28; y >= ref - 28; y--) {
+      let b; try { b = bot.blockAt(new Vec3(x, y, z), false) } catch { b = null }
+      if (!b) { v = null; break }
+      if (isWater(b)) { v = null; break }
+      if (passable(b) || LEAVES.test(b.name) || /_(log|wood|stem)$/.test(b.name)) continue
+      v = solid(b) ? y : null; break
+    }
+    memo.set(k, v); return v
+  }
+  const sx = Math.round(o.x / step); const sz = Math.round(o.z / step); const gx = Math.round(goal.x / step); const gz = Math.round(goal.z / step)
+  const key = (x, z) => x + ',' + z; const h = (x, z) => Math.hypot(x - gx, z - gz)
+  // A heap, and a pause for the rest of the host every few hundred squares: one search must never stall every body's
+  // connection (the server drops a client it has not heard from in fifteen seconds).
+  const open = []
+  const put = node => { let i = open.push(node) - 1; while (i > 0) { const up = (i - 1) >> 1; if (open[up].f <= node.f) break; open[i] = open[up]; i = up } open[i] = node }
+  const take = () => { const top = open[0]; const last = open.pop(); if (open.length) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= open.length) break; if (c + 1 < open.length && open[c + 1].f < open[c].f) c++; if (open[c].f >= last.f) break; open[i] = open[c]; i = c } open[i] = last } return top }
+  put({ x: sx, z: sz, g: 0, f: h(sx, sz) }); const best = new Map([[key(sx, sz), 0]]); const came = new Map()
+  let explored = 0; let end = null; const started = Date.now(); let worked = 0; let slice = Date.now()
+  while (open.length && explored < maxCells && worked < budgetMs) {
+    if (explored % 200 === 0) { worked += Date.now() - slice; await sleep(0); slice = Date.now() }
+    const cur = take(); explored++
+    if (best.get(key(cur.x, cur.z)) < cur.g) continue
+    if (h(cur.x, cur.z) <= 1.5) { end = cur; break }
+    const here = cur.x === sx && cur.z === sz ? ref - 1 : ground(cur.x * step, cur.z * step)
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const nx = cur.x + dx; const nz = cur.z + dz
+      const there = ground(nx * step, nz * step); if (there === null || here === null || Math.abs(there - here) > 4) continue
+      // The ground half way across must be dry too, or a strait between two squares would be walked into.
+      const mid = ground(Math.round((cur.x + nx) * step / 2), Math.round((cur.z + nz) * step / 2)); if (mid === null) continue
+      const g = cur.g + (dx && dz ? 1.414 : 1) + Math.abs(there - here) * 0.15
+      if (best.has(key(nx, nz)) && best.get(key(nx, nz)) <= g) continue
+      best.set(key(nx, nz), g); came.set(key(nx, nz), cur); put({ x: nx, z: nz, g, f: g + h(nx, nz) })
+    }
+  }
+  if (!end) return null
+  const cells = [end]; let k = key(end.x, end.z)
+  while (came.has(k)) { const prev = came.get(k); cells.unshift(prev); k = key(prev.x, prev.z) }
+  // Every third square is enough to steer by: each stretch between them is short work for the fine search.
+  return cells.filter((c, i) => i > 0 && (i % 3 === 0 || i === cells.length - 1)).map(c => ({ x: c.x * step + 0.5, z: c.z * step + 0.5 }))
+}
+/** A short swim to land on the far side: from where the body stands, along the line to the goal or a little to either
+ * side of it, the first dry footing beyond open water, if no more than `maxSwim` blocks of water lie between. The way
+ * with the least water is chosen. Answers { landing, swim } or null. */
+function crossing (bot, goal, maxSwim = 16) {
+  const f = bot.entity.position; const base = Math.atan2(goal.z - f.z, goal.x - f.x); let best = null
+  for (const turn of [0, 0.35, -0.35, 0.7, -0.7]) {
+    const ux = Math.cos(base + turn); const uz = Math.sin(base + turn); let wet = 0; let seen = false; let surface = null
+    for (let s = 1; s <= maxSwim + 10; s++) {
+      const x = Math.floor(f.x + ux * s); const z = Math.floor(f.z + uz * s)
+      let top = null; let wy = null
+      for (let y = Math.floor(f.y) + 3; y >= Math.floor(f.y) - 6; y--) { const b = bot.blockAt(new Vec3(x, y, z)); if (!b) { top = 'unknown'; break } if (isWater(b)) { top = 'water'; wy = y; break } if (passable(b)) continue; top = y + 1; break }
+      if (top === 'unknown') break
+      if (top === 'water') { wet++; seen = true; surface = wy; if (wet > maxSwim) break; continue }
+      if (!seen) continue // still on this side
+      // A swimmer's feet are at the water's surface: one block up onto the bank is a climb, two is a wall.
+      if (typeof top === 'number' && top <= surface + 1 && standable(bot, x, top, z)) { if (!best || wet < best.swim) best = { landing: { x, y: top, z }, swim: wet }; break }
+      break // a bank too high to climb out onto, or something in the way
+    }
+  }
+  return best
+}
+/** Swim at the surface to a landing on the far bank and climb out. The breath reflex keeps the head up; the drive to get
+ * out of the water is held off while the crossing lasts, and given back if the head goes under. */
+async function swimTo (actor, landing, ms = 40000, back = true) {
+  const bot = actor.bot; const at = new Vec3(landing.x + 0.5, landing.y, landing.z + 0.5)
+  const from = bot.entity.position.floored()
+  ms = Math.min(ms, 8000 + 1500 * Math.hypot(at.x - from.x, at.z - from.z))
+  actor.crossing = Date.now()
+  try {
+    const end = Date.now() + ms
+    while (Date.now() < end && actor.crossing) {
+      if (actor.order && actor.order.abort) break
+      await bot.lookAt(at.offset(0, 1.2, 0), true)
+      bot.setControlState('forward', true); bot.setControlState('jump', true)
+      await sleep(150)
+      const w = water(bot)
+      if (!w.inWater && Math.hypot(bot.entity.position.x - at.x, bot.entity.position.z - at.z) < 1.5) break
+    }
+  } finally { bot.setControlState('forward', false); bot.setControlState('jump', false); actor.crossing = 0 }
+  await settle(bot)
+  const landed = !water(bot).inWater && Math.hypot(bot.entity.position.x - at.x, bot.entity.position.z - at.z) < 2.5
+  // Not landed: swim back to the bank this swim began from, which is known to be climbable.
+  if (!landed && back) actor.swimFailedAt = Date.now()
+  if (!landed && back && water(bot).inWater && !(actor.order && actor.order.abort)) await swimTo(actor, { x: from.x, y: from.y, z: from.z }, 40000, false)
+  return landed
+}
+async function walk (actor, x, z, within = 1.5, short = false) {
   const bot = actor.bot
   const left = () => Math.hypot(bot.entity.position.x - x, bot.entity.position.z - z)
+  let roundabout = short; let swims = short ? 2 : 0
   // A long way is walked a stretch at a time: a search that stops short of the goal still ends nearer it, and from
   // there the land beyond is in sight. Only a stretch that gains nothing ends the walk.
   for (let attempt = 0, stalls = 0; attempt < 16 && stalls < 4; attempt++) {
@@ -280,6 +376,27 @@ async function walk (actor, x, z, within = 1.5) {
     // Not moved and the search found no way: the body may be down a pit of its own digging. Cut a step and go on.
     if (route.partial && was - left() < 0.3 && route.cells.length <= 2 && await climbOut(actor)) continue
     const gained = was - left()
+    // No way found to a far goal: there may be a long way round by land. Plan it coarsely and walk it a stretch at a time.
+    if (route.partial && gained < 3 && !roundabout && left() > 24) {
+      roundabout = true
+      const ways = await overland(bot, { x, z })
+      if (ways) {
+        for (const w of ways) {
+          if (actor.order && actor.order.abort) return { arrived: false, why: actor.order.abort, pos: pos(bot.entity.position) }
+          const leg = await walk(actor, w.x, w.z, 2.5, true)
+          if (!leg.arrived && Math.hypot(bot.entity.position.x - w.x, bot.entity.position.z - w.z) > 8) break
+        }
+        continue
+      }
+    }
+    // No way by land at all: a short swim across to the far bank, if there is one and the body is light enough to swim.
+    if (route.partial && gained < 3 && swims < 2 && left() > 4) {
+      swims++
+      const c = crossing(bot, { x, z })
+      let light = false; try { light = (await readBody(actor)).carried <= 35 } catch {}
+      if (c && light && await swimTo(actor, c.landing)) continue
+      if (c && !light) return { arrived: false, why: `no dry way found, and ${c.swim} blocks of water are too far to swim carrying this load; stopped ${round(left())} blocks short`, pos: pos(bot.entity.position) }
+    }
     if (!failed && route.partial && gained < 3) return { arrived: false, why: `no dry way found; stopped ${round(left())} blocks short`, pos: pos(bot.entity.position) }
     if (gained < 1) stalls++
   }
@@ -301,27 +418,70 @@ function drinkable (bot, feet) {
   return false
 }
 /** Nearest dry standing cell, for getting out of water. */
-function nearestDry (bot, r = 16) {
+function nearestDry (bot, r = 16, skip = []) {
   const o = bot.entity.position.floored(); let best = null; let edge = null
+  // In the water the feet are at its surface: dry ground more than a block above it is a wall to a swimmer, however near.
+  const swimming = water(bot).inWater
   for (let dx = -r; dx <= r; dx++) {
     for (let dz = -r; dz <= r; dz++) {
       const d = Math.hypot(dx, dz); if (best && d >= best.d) continue
-      const y = groundAt(bot, o.x + dx, o.z + dz, o.y + 1)
-      if (y === null) continue
-      if (inland(bot, o.x + dx, y, o.z + dz)) best = { x: o.x + dx, y, z: o.z + dz, d }
-      else if (!edge || d < edge.d) edge = { x: o.x + dx, y, z: o.z + dz, d }
+      const x = o.x + dx; const z = o.z + dz
+      if (skip.some(q => Math.abs(q.x - x) <= 1 && Math.abs(q.z - z) <= 1)) continue
+      const y = groundAt(bot, x, z, o.y + 1)
+      if (y === null || (swimming && y > o.y + 1)) continue
+      if (swimming && ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([ax, az]) => isWater(bot.blockAt(new Vec3(x + ax, y - 1, z + az))) || isWater(bot.blockAt(new Vec3(x + ax, y, z + az))))) continue
+      if (inland(bot, x, y, z)) best = { x, y, z, d }
+      else if (!edge || d < edge.d) edge = { x, y, z, d }
     }
   }
   return best || edge
 }
+/** Out of water against a bank too high to climb: cut a step into it, at the water's surface, on the side the body faces
+ * the bank, so that a swimmer can climb up out of the water onto the step. */
+async function cutStep (actor) {
+  const bot = actor.bot; const f = bot.entity.position.floored()
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const x = f.x + dx; const z = f.z + dz
+    const floor = bot.blockAt(new Vec3(x, f.y, z)); if (!solid(floor)) continue // water or air there: not the bank
+    const cut = [new Vec3(x, f.y + 1, z), new Vec3(x, f.y + 2, z)].map(p => bot.blockAt(p)).filter(b => b && !passable(b) && !isWater(b))
+    if (cut.some(b => !solid(b) || mineable(b))) continue // rock wants a pickaxe
+    let ok = true
+    for (const b of cut) { try { await bot.lookAt(b.position.offset(0.5, 0.5, 0.5), true); await withTimeout(bot.dig(b, true), 8000, 'cutting a step') } catch { try { bot.stopDigging() } catch {} ok = false; break } }
+    if (ok) return { x, y: f.y + 1, z }
+  }
+  return null
+}
+/** Under water with something solid overhead (a bank's overhang, a ledge): jumping only knocks the head. Swim sideways to
+ * the nearest water that is open to the sky, and come up there. */
+async function toAir (actor) {
+  const bot = actor.bot; const f = bot.entity.position.floored()
+  const roofed = (x, z) => { for (let y = f.y + 1; y <= f.y + 3; y++) { const b = bot.blockAt(new Vec3(x, y, z)); if (!b) return true; if (isWater(b)) continue; return !passable(b) } return true }
+  // Head under water beneath a roof, or caught inside the bank itself: either way, out sideways to open water.
+  const head = bot.blockAt(bot.entity.position.offset(0, 1.62, 0).floored())
+  if (!((water(bot).headUnder || solid(head)) && roofed(f.x, f.z))) return false
+  let best = null
+  for (let dx = -6; dx <= 6; dx++) for (let dz = -6; dz <= 6; dz++) {
+    const d = Math.hypot(dx, dz); if (best && d >= best.d) continue
+    if (isWater(bot.blockAt(new Vec3(f.x + dx, f.y, f.z + dz))) && !roofed(f.x + dx, f.z + dz)) best = { x: f.x + dx, z: f.z + dz, d }
+  }
+  if (!best) return false
+  const end = Date.now() + 6000
+  try { while (Date.now() < end && roofed(Math.floor(bot.entity.position.x), Math.floor(bot.entity.position.z))) { await bot.lookAt(new Vec3(best.x + 0.5, bot.entity.position.y + 0.5, best.z + 0.5), true); bot.setControlState('forward', true); bot.setControlState('jump', false); await sleep(100) } } finally { bot.clearControlStates() }
+  return true
+}
 async function leaveWater (actor) {
-  const bot = actor.bot; let dry = nearestDry(bot); let aimed = Date.now()
+  const bot = actor.bot
+  await toAir(actor)
+  // Exits tried and failed lately are passed over: swimming into the same wall again is how a body is lost.
+  actor.badExits = (actor.badExits || []).filter(q => Date.now() - q.at < 300000)
+  let dry = nearestDry(bot, 16, actor.badExits) || nearestDry(bot, 32, actor.badExits); let aimed = Date.now()
+  if (!dry) { const step = await cutStep(actor); if (step) dry = { ...step, d: 1 } }
   const end = Date.now() + 30000
   try {
     while (Date.now() < end) {
       const w = water(bot)
       if (!w.inWater) break
-      if (Date.now() - aimed > 2000) { dry = nearestDry(bot) || dry; aimed = Date.now() }
+      if (Date.now() - aimed > 2000) { dry = nearestDry(bot, 16, actor.badExits) || dry; aimed = Date.now() }
       bot.setControlState('jump', true)
       if (dry) { await bot.lookAt(new Vec3(dry.x + 0.5, bot.entity.position.y + 1.6, dry.z + 0.5), true); bot.setControlState('forward', true); bot.setControlState('sprint', false) }
       await sleep(80)
@@ -330,6 +490,12 @@ async function leaveWater (actor) {
   // Out of the water is not far enough: go on to ground with no water beside it, or the edge pulls the body back in.
   if (!water(bot).inWater && dry) await walk(actor, dry.x + 0.5, dry.z + 0.5, 0.5)
   await sleep(300)
+  if (water(bot).inWater && dry) { actor.badExits.push({ x: dry.x, z: dry.z, at: Date.now() }); if (actor.badExits.length > 12) actor.badExits.shift() }
+  // Still in: where the body now is, cut a step out, and climb it.
+  if (water(bot).inWater) {
+    const step = await cutStep(actor)
+    if (step) { const t = Date.now() + 6000; while (Date.now() < t && water(bot).inWater) { await bot.lookAt(new Vec3(step.x + 0.5, step.y + 1.6, step.z + 0.5), true); bot.setControlState('forward', true); bot.setControlState('jump', true); await sleep(100) } bot.clearControlStates(); await settle(bot) }
+  }
   return !water(bot).inWater
 }
 
@@ -422,10 +588,15 @@ async function approach (actor, p, reach = 3.7, prefer = null) {
   // One search says whether the place can be come at at all. Where it cannot, say so at once: trying each cell beside
   // it in turn is the same failed search many times over, with the body standing idle meanwhile.
   if (!prefer && bot.entity.position.distanceTo(p.offset(0.5, 0.5, 0.5)) > reach + 3) {
-    const route = findPath(bot, { x: p.x, z: p.z }, Math.max(1, reach - 1.5))
+    let route = findPath(bot, { x: p.x, z: p.z }, Math.max(1, reach - 1.5))
     if (route.partial) {
       const end = route.cells[route.cells.length - 1]
-      if (Math.hypot(end.x - p.x, end.z - p.z) > reach + 2) return false
+      if (Math.hypot(end.x - p.x, end.z - p.z) > reach + 2) {
+        // No way by the fine search: the walk tries the long way round by land, then a short swim.
+        const w = await walk(actor, p.x + 0.5, p.z + 0.5, Math.max(1, reach - 1.5))
+        if (!w.arrived && bot.entity.position.distanceTo(p.offset(0.5, 0.5, 0.5)) > reach + 6) return false
+        route = { cells: [] }
+      }
     }
     for (const cell of route.cells.slice(1)) {
       if (actor.order && actor.order.abort) return false
@@ -450,6 +621,8 @@ async function approach (actor, p, reach = 3.7, prefer = null) {
   }
   return inReach(bot, p, reach + 0.2)
 }
+// Field crops, stems and berry bushes: the server will not let them be broken, only harvested in their season.
+const CROP = /(^|:)(wheat|carrots|potatoes|beetroots|[a-z_]+_crop|[a-z_]+_stem|melon|pumpkin|sweet_berry_bush|[a-z_]*bramble[a-z_]*)$/
 // Blocks the server takes only as timed work: hand-gathered ground resources and fruit trees.
 const GROUND = /(^|:)(loose_stones|wild_plants|fallen_sticks|seashells|murex_shells|pearl_oysters|wild_[a-z]+)$/
 /** Pickaxe material without a block entity: the server freezes breaking it by hand and asks for /survival mine. */
@@ -462,18 +635,20 @@ function gainsBetween (before, after) {
 const firstLine = reply => String(reply).split(String.fromCharCode(10))[0]
 /** The server starts timed work with these words and refuses it with anything else. */
 const started = reply => /^(Started|Hunting started|Took up)/.test(firstLine(reply))
-/** Take one block by whatever means the world asks for it: timed hand-gathering, timed mining, or breaking it. */
-async function work (actor, p) {
+/** Take one block by whatever means the world asks for it, and forget what was being gone for once it is done. */
+async function work (actor, p) { try { return await workAt(actor, p) } finally { actor.target = null } }
+async function workAt (actor, p) {
   const bot = actor.bot
   const block = bot.blockAt(p)
   if (!block || /^(air|cave_air)$/.test(block.name)) return { ok: false, why: 'nothing there' }
   // What is cut from a tree leaves what stood on it to fall (physics/Collapse): work it from open sky, never from under the crown.
   const tree = /_(log|wood|stem|hyphae)$/.test(block.name)
   const safe = tree ? c => clearOverhead(bot, c.x, c.y, c.z) : null
+  actor.target = { p: [p.x, p.y, p.z], block: block.name, at: Date.now() }
   if (!(await approach(actor, p, 3.7, safe))) return { ok: false, why: 'could not get within reach of ' + block.name, unreachable: true }
   const before = itemsOf(bot)
   let reply = null
-  const timed = GROUND.test(block.name) ? 'gather' : /fruit_tree|coffee_bush|tea_bush/.test(block.name) ? 'harvest' : mineable(block) ? 'mine' : null
+  const timed = GROUND.test(block.name) ? 'gather' : /fruit_tree|coffee_bush|tea_bush/.test(block.name) || CROP.test(block.name) ? 'harvest' : mineable(block) ? 'mine' : null
   if (timed) {
     reply = await command(actor, `/survival ${timed} ${p.x} ${p.y} ${p.z}`, 300)
     if (!started(reply)) return { ok: false, block: block.name, server: firstLine(reply) }
@@ -507,7 +682,7 @@ async function place (actor, x, y, z, itemName) {
   const feet = bot.entity.position
   if (Math.abs(feet.x - (x + 0.5)) < 0.9 && Math.abs(feet.z - (z + 0.5)) < 0.9 && feet.y > y - 1.8 && feet.y < y + 1) await walk(actor, x + 2.5, z + 0.5, 0.8)
   await approach(actor, p, 4)
-  await bot.equip(item, 'hand')
+  try { await withTimeout(bot.equip(item, 'hand'), 6000, 'taking ' + item.name + ' in hand') } catch { await resync(actor) }
   try { await withTimeout(bot.placeBlock(ref, face), 6000, 'place') } catch { /* the update may lag the placement */ }
   await sleep(300); await resync(actor)
   const now = bot.blockAt(p)
@@ -517,7 +692,9 @@ async function hold (actor, name) {
   await resync(actor)
   const item = actor.bot.inventory.items().find(i => i.name === full(name) || i.name === name)
   if (!item) return { ok: false, why: 'has no ' + name }
-  await actor.bot.equip(item, 'hand'); await sleep(250)
+  // The fork's window transactions can go unanswered: a hand change that never completes must not hold the body for ever.
+  try { await withTimeout(actor.bot.equip(item, 'hand'), 6000, 'taking ' + name + ' in hand') } catch (error) { await resync(actor); return { ok: false, why: String(error.message || error) } }
+  await sleep(250)
   await resync(actor)
   const held = actor.bot.heldItem
   return held && held.name === item.name ? { ok: true, holding: item.name } : { ok: false, why: 'could not take ' + name + ' in hand (holding ' + (held ? held.name : 'nothing') + ')' }
@@ -577,4 +754,4 @@ async function resync (actor) {
   if (!bot._syncWindow || !bot.inventory) return false
   try { await Promise.race([bot._syncWindow(bot.inventory), sleep(2500)]); actor.syncedAt = Date.now(); return true } catch { return false }
 }
-module.exports = { exposed, climbOut, unwedge, clearOverhead, comeBack, footing, climbable, clearWay, onScan, floods, inland, resync, byReach, scanIndex, nearIndex,  started, firstLine, inReach, GROUND, Vec3, sleep, full, round, pos, MOD, itemsOf, isWater, passable, solid, water, surface, findBlocks, nearby, standable, groundAt, findPath, steer, walk, settle, openAbove, drinkable, nearestDry, leaveWater, command, commandJson, job, finishJob, readBody, bodySummary, pickup, approach, gainsBetween, work, place, hold, mineable }
+module.exports = { withTimeout, crossing, swimTo, overland, exposed, climbOut, unwedge, clearOverhead, comeBack, footing, climbable, clearWay, onScan, floods, inland, resync, byReach, scanIndex, nearIndex,  started, firstLine, inReach, GROUND, Vec3, sleep, full, round, pos, MOD, itemsOf, isWater, passable, solid, water, surface, findBlocks, nearby, standable, groundAt, findPath, steer, walk, settle, openAbove, drinkable, nearestDry, leaveWater, command, commandJson, job, finishJob, readBody, bodySummary, pickup, approach, gainsBetween, work, place, hold, mineable }
