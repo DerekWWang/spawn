@@ -108,6 +108,10 @@ Filling always marks the whole jar as untreated. Topping up a jar that still hol
 
 Jar water is also used to irrigate farmland (right-click prepared farmland with an open water jar, or `/survival irrigate <pos>`), to water a livestock trough, and, when boiled, to sterilise cloth. See [Agriculture and Livestock](Agriculture-and-Livestock) and [Clothing and Medical Care](Clothing-and-Medical-Care).
 
+### What a pot holds
+
+`/survival vessel status`, with the pot in your main hand, says what is in it: empty, stored food, sealed, untreated water and how many portions, boiled water, or how far a boil has got (out of 1,000 ticks). Starting a boil starts the count from nothing, and stepping more than four blocks from the fire, letting it go out or sealing the pot stops it.
+
 ## Using a jar for food
 
 | Action | Command | Shortcut: sneak and right-click any block with the jar in your main hand | Conditions |

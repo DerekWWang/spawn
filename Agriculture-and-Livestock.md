@@ -24,13 +24,38 @@ Every field task is a timed job done within 4 blocks of the target. The times ar
 
 | Task | How to start | Base ticks | Skill | Notes |
 | --- | --- | --- | --- | --- |
-| Till | Right-click dirt, a grass block or a dirt path with a hoe, or `/survival till <x> <y> <z>` | 100 | Farming | The block above must be empty. The hoe takes 1 wear |
+| Till | Right-click dirt, a grass block or a dirt path with a hoe, or `/survival till <x> <y> <z>` | 100 | Farming | The block above must be empty, and the ground not frozen. The hoe takes 1 wear |
 | Sow | Right-click with the seed, or `/survival sow <x> <y> <z>` on the empty position above the soil | 60 | Farming | One seed is set aside and returned if you cancel |
 | Irrigate | Right-click farmland with an open pot of water, or `/survival irrigate <x> <y> <z>` | 60 | Farming | Tectonic worlds only |
 | Harvest | Left-click the crop, or `/survival harvest <x> <y> <z>` | 60 | Farming for sown plants, Foraging for wild ones | |
 | Gather | Click a wild stand, or `/survival gather <x> <y> <z>` | 40 | Foraging | |
 
 Crops cannot be broken by holding the mouse button. The first left-click starts the harvest job.
+
+## Ploughing
+
+A swing plough is made at a workshop from two planks, a log, 8 kg of wrought iron, rivets and a harness, and it is drawn only by tamed horses: oxen, donkeys and mules are refused.
+
+1. Harness a horse: `/survival vehicle hitch <horse>`.
+2. Set the share in the ground: `/survival vehicle lower`. `/survival vehicle raise` lifts it to travel without cutting.
+3. Drive forward. The plough turns a furrow of farmland behind it at a slow walk. Reversing cuts nothing.
+
+| Ground | What one pass does |
+| --- | --- |
+| Dirt, a dirt path | Turned to farmland by one horse |
+| Old turf (a grass block) | Turned to farmland only by two horses or more; one horse draws the plough over it without cutting |
+| Coarse or rooted dirt | Broken up into dirt; the next pass turns it |
+| Frozen ground | Nothing: the share will not go in |
+
+Grass and weeds are turned under; sown crops and anything solid are passed over. The ploughman needs the right to work the ground, as with a hoe, and ploughs nothing outside the world border or with nobody at the handles. `/survival vehicle status` shows whether the share is down and how many furrows have been cut. Each block turned is 2 farming experience.
+
+## Frozen ground
+
+Ground is frozen hard when the air is below about -2 °C (in a Tectonic world), or in the depth of a winter whose mean, less its seasonal swing, is below freezing (in a legacy world). Frozen ground takes neither hoe nor plough.
+
+## Turned ground that lies bare
+
+Vanilla lets dry farmland slump back to dirt within a minute or two. Here turned soil lies open for a whole season. It takes water as farmland does, from rain or from water within four blocks, and goes back to dirt only after lying bare and dry for a season. Tilling it again, or watering it, starts that clock afresh.
 
 ## Crops
 
@@ -43,7 +68,8 @@ Seasons are when the crop may be sown. Days are days of suitable conditions, not
 | Potatoes | Potato | Spring | 10 | no | yes | no |
 | Beetroot | Beetroot seeds | Spring, autumn | 6 | no | no | no |
 | Rice | Rice seeds | Spring | 12 | yes | yes | yes |
-| Maize | Maize seeds | Spring from day 15, summer to day 18 | 10 | yes | yes | no |
+| Maize | Maize seeds | Spring from day 15, summer to day 18 (in proportion for seasons longer or shorter than 28 days) | 10 | yes | yes | no |
+| Field peas | Pea seeds | Spring, autumn | 6 | no | no | no |
 | Flax | Flax seeds | Spring, summer | 8 | no | no | no |
 | Yarrow | Yarrow seeds | Spring | 8 | no | no | no |
 | Bramble | Bramble seeds | Spring, summer | 8 | no | no | no |
@@ -129,7 +155,7 @@ Rice needs water in a block beside it, at the level of the plant or of the farml
 | World | Rule |
 | --- | --- |
 | Tectonic | When the air at the plot falls below -2 °C, a frost-tender crop that is not yet fully grown is destroyed and drops nothing. Rice is destroyed even when ripe. Frost is judged in the order the weather happened, so a crop that ripened before the frost is safe |
-| Legacy | In winter a frost-tender crop that is not fully grown is destroyed, and rice is destroyed regardless |
+| Legacy | In winter, wherever winter nights fall below freezing, a frost-tender crop that is not fully grown is destroyed, and rice is destroyed regardless. Winter nights freeze everywhere but the warm wet country: dry deserts and savannas freeze at night however hot their days, and the jungle does not freeze |
 
 Frost-tender crops are potatoes, rice, maize, melon vines, cocoa and sugar cane. High fields freeze earlier: every block of height is 0.065 °C colder.
 
@@ -137,13 +163,13 @@ Frost-tender crops are potatoes, rice, maize, melon vines, cocoa and sugar cane.
 
 | Crop | Ripe | Unripe |
 | --- | --- | --- |
-| Rice, maize, flax, yarrow, bramble, fibre, medicinal | 3 seeds and 3 of the produce (rice grain, maize, flax fibre, yarrow leaves, blackberries, plant fibre, medicinal leaves) | 1 seed |
+| Rice, maize, flax, yarrow, bramble, fibre, medicinal, peas | 3 seeds and 3 of the produce (rice grain, maize, flax fibre, yarrow leaves, blackberries, plant fibre, medicinal leaves, peas) | 1 seed |
 | Wheat, carrots, potatoes, beetroot, cocoa | The vanilla drops for a ripe plant | The vanilla drops for its stage |
 | Melon, pumpkin | The fruit block that the vine set beside it | |
 | Sweet berries | 2 or 3 berries, and the bush stays | Nothing |
 | Glow berries | 1 berry, and the vine stays | Nothing |
 
-Farming experience is earned for the ticks worked only when the plant was ripe. Flax fibre and yarrow leaves are prepared at a loom into plant fibre and medicinal leaves: see [Building Crafting and Workstations](Building-Crafting-and-Workstations).
+Cut with a sickle in a formed grain field, a crop gives grain in place of its own produce (the seed is kept). Farming experience is earned for the ticks worked only when the plant was ripe. Flax fibre and yarrow leaves are prepared at a loom into plant fibre and medicinal leaves: see [Building Crafting and Workstations](Building-Crafting-and-Workstations).
 
 ## Wild plants and domestication
 
@@ -155,6 +181,35 @@ Every crop begins as a wild stand. Stands are described in [Natural Resources an
 4. Till ground near water, or in a rainy district, and wait for the farmland to become moist.
 5. Sow in the crop's season.
 6. Keep back seed from every harvest. A ripe plant returns three seeds for the one sown.
+
+A plant you first come across growing wild is as far grown as it looks: a ripe wild cocoa pod is ripe, and wild cane is there to be cut.
+
+## Spring food
+
+Spring is the hungry season: the melons, apples and berries of summer and autumn are not yet ripe. What there is to eat:
+
+| Food | Where | Season | Gathering gives |
+| --- | --- | --- | --- |
+| Wild peas | Open warm-temperate grassland (about 8 to 22 °C), not woodland | Spring and summer | 2 peas and 1 pea seed |
+| Ramsons (wild garlic) | Temperate broadleaf woods (about 5 to 16 °C), not jungle or taiga | Spring only | 3 ramsons |
+| Wild carrots, potatoes and beetroot | Open dry ground | Any season | See [Natural Resources and Mining](Natural-Resources-and-Mining) |
+| Game | Wherever the herds are | Any season | Meat, cooked at a heated kiln |
+
+Field peas are a hardy cool-season pulse: sown in spring or autumn, they ripen in six days, inside the season they were sown in, and give peas to eat and seed to sow again. A handful of peas is a small meal (3 nutrition); ramsons are a bite (1).
+
+## Coffee and tea
+
+Both start in the wild and can then be grown as bushes.
+
+| | Coffee | Tea |
+| --- | --- | --- |
+| Wild | In the understory of tropical forest (jungle, 18 °C and warmer) | In warm, wet hill forest, from the subtropics into the jungle (about 13 to 28 °C), not taiga or open ground |
+| Picked wild | Autumn and winter: 3 coffee cherries | Spring to autumn: 3 tea leaves and 1 tea seed |
+| Planted from | A coffee cherry, in soil, with the rains of spring or summer | A tea seed, in soil, in spring or autumn |
+| Bears | From its second year, once a year in autumn and winter: 6 cherries | From its second year, every week through spring, summer and autumn: 4 leaves (and a seed with the autumn plucking) |
+| Killed by | Any frost | Cold below about -12 °C |
+
+A bush that is cold enough to be killed bears nothing, and dies on its next tick. At a heated kiln five cherries dry and hull to one green coffee, which roasts; four handfuls of fresh leaf fire to one of dried tea. Each is brewed with boiled water from an open pot held in the offhand: roasted coffee makes two cups, dried tea three. A cup slakes thirst as boiled water does, with no risk of sickness, and counts as a break from work.
 
 ## Fruit trees
 

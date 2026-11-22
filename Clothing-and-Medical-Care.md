@@ -227,6 +227,8 @@ What treatments do not do: none of them restores health or repairs a body part. 
 
 ### How to apply
 
+A fever-bark draught (made at a loom from fever bark, see [Art, Luxuries and Culture](Art-Luxuries-and-Culture)) is given in the same ways as the other remedies, and halves the harm of a serious infection for half a day.
+
 | Patient | How |
 | --- | --- |
 | Yourself | Right-click with the treatment in hand, or `/survival act treat` |

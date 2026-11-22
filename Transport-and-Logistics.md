@@ -38,6 +38,8 @@ Worn tools and armour are not bulk cargo and are refused.
 
 ## Cargo goes by weight
 
+A hold keeps only what a thing is and how old it is. Anything that holds or bears more than that is refused as cargo: a filled bundle or pot, a potion, an enchanted or written book, a map, worn equipment, a named item, or a jar of other than the finest making.
+
 A vehicle carries kilograms, not stacks. A cart takes 500 one-kilogram ingots, or 20 sacks of coal, or five 85 kg sleepers, and will not take a 600 kg log at all if it already carries 400 kg. Loading stops at the limit and leaves the rest in your hand.
 
 ## Teams
@@ -98,6 +100,8 @@ Top speed is reduced by, in order:
 Nothing starts or stops at once. A team or a lorry gains about half a metre per second each second. A team stops at 1.5 m/s2 and a lorry at 3. A driver sent to a point slows early enough to stop there.
 
 ## Damage and wrecks
+
+A wreck spills all of its cargo where it lies, except the powder, which goes up with it.
 
 Blows of less than 2 damage do nothing. A vehicle destroyed by damage spills its cargo, frees its team, throws its passengers, and leaves scrap. Any gunpowder, powder charges, cartridges or shells aboard explode.
 

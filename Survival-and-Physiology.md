@@ -149,7 +149,7 @@ Everything you carry weighs on you. A player's whole inventory is weighed once p
 | 100 kg | 31% |
 | 120 kg or more | 10% |
 
-Between 35 and 120 kg the pace falls in a straight line. Pace multiplies your movement capacity, so load and injuries stack. Below 50% pace (about 82 kg) a player sees the message "Overloaded: carrying N kg. Load a cart."
+Between 35 and 120 kg the pace falls in a straight line, and no one takes up anything that would carry them past 120 kg: from a heap you take what brings you to it. Pace multiplies your movement capacity, so load and injuries stack. Below 50% pace (about 82 kg) a player sees the message "Overloaded: carrying N kg. Load a cart."
 
 | Item | Weight per item |
 | --- | ---: |

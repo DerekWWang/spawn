@@ -5,6 +5,8 @@ title: Spawn
 
 # Spawn
 
+Version **Spruce** (1.0.0): see [Versions](Versions) for what is new.
+
 This is the human reference for the mod: a survival simulation in which players, bots and enrolled villagers share one body, one set of skills and one set of physical rules, and in which everything from a clay jar to a mainframe has to be made the way it really was.
 
 These pages are written for people. They live on their own branch, apart from the code that agents in the world are given, so those agents learn the rules by living under them.
@@ -28,6 +30,7 @@ These pages are written for people. They live on their own branch, apart from th
 | [Natural Resources and Mining](Natural-Resources-and-Mining) | Mineral districts, prospecting, what a block of ground holds |
 | [Agriculture and Livestock](Agriculture-and-Livestock) | Crops, seasons, wild plants, animals |
 | [Predators](Predators) | Wolves, brown bears, lions and polar bears: when they hunt, what stops them |
+| [Art, Luxuries and Culture](Art-Luxuries-and-Culture) | Shells, gems, marble, dye and medicine plants; works of art, monuments and the culture score |
 
 ## Making things
 

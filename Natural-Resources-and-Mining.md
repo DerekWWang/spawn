@@ -91,9 +91,13 @@ So 80% of the ore in a copper body is malachite, 64% of the ore in a coal body i
 | --- | --- | --- | --- |
 | Loose stones | On bare rock, gravel or sandstone | 3% of positions | 3 loose stone |
 | Loose stones | On any other firm ground | 0.1% of positions | 3 loose stone |
+| Loose stones | Along the waterline: a sand or gravel beach | 5% of positions | 3 loose stone |
+| Loose stones | Along the waterline: a grassy bank | 1.25% of positions | 3 loose stone |
 | Fallen sticks | On soil within 4 blocks of logs or leaves | 1.8% of positions | 2 sticks |
+| Wild plants (fibre) | The woodland floor: forest, taiga, jungle | 0.8% of wooded soil | 2 plant fibre |
+| Seashells | Any shore: a beach, or a fifth as often a grassy bank | 2% of beach positions | 3 seashells |
 
-Ordinary soil has almost no loose stone. Look on exposed rock.
+Ordinary soil has almost no loose stone. Look on exposed rock and along the shore, where waves and shore ice wash cobbles out of the bank and leave them lying. Warm sea beaches also carry dye whelks and pearl oysters; see [Art, Luxuries and Culture](Art-Luxuries-and-Culture).
 
 Wild plants grow in stands of one species, 5 to 12 plants within a radius of 3 to 6 blocks. There is one possible stand in each 32 x 64 block cell, of one of eight kinds, and it appears only where the habitat fits. All stands need open sky, soil underfoot and a temperate biome. In a Tectonic world they also need relief of 45 or less, a baseline temperature between 3 and 34 °C and humidity of at least 0.2.
 
@@ -107,6 +111,8 @@ Wild plants grow in stands of one species, 5 to 12 plants within a radius of 3 t
 | Wild rice | Warm ground within 3 blocks of water | Summer, autumn | 2 rice grain, 2 rice seeds |
 | Wild maize | Warm dry ground away from water | Summer, autumn | 1 maize, 2 maize seeds |
 | Wild pumpkin or melon | Warm dry ground away from water | Summer, autumn | 2 pumpkin seeds, or 2 melon slices and 1 melon seed |
+
+The spring foods (wild peas and ramsons) and wild coffee and tea grow in stands of their own, one possible stand in each 32-block cell; see [Agriculture and Livestock](Agriculture-and-Livestock). Dye and medicine plants are on [Art, Luxuries and Culture](Art-Luxuries-and-Culture).
 
 Rice, maize and gourds also need a baseline of at least 14 °C in a Tectonic world. A gathered plant is removed for good. The stands are where the seed for the mod's crops comes from, so sow what you gather. See [Agriculture and Livestock](Agriculture-and-Livestock).
 

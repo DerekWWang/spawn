@@ -49,7 +49,7 @@ Broken ore, coal, clay, brick and lime do not rot or vanish: a heap lies where i
 
 ## Carrying
 
-What you carry weighs on you. Everything in a player's inventory counts (for other actors: hands, armour and pack), except building blocks. Seeds, roots and other things that are planted rather than built with are loose goods and do count. Seeds, roots and other things that are planted rather than built with are loose goods and do count.
+What you carry weighs on you. Everything in a player's inventory counts (for other actors: hands, armour and pack), except building blocks. Seeds, roots and other things that are planted rather than built with are loose goods and do count.
 
 | Load | Pace |
 | --- | --- |
@@ -58,6 +58,8 @@ What you carry weighs on you. Everything in a player's inventory counts (for oth
 | 120 kg and more | One tenth |
 
 A stack of 64 iron ingots is 64 kg. Two sacks of coal are 50 kg. Bulk goes on a vehicle: see [Transport and Logistics](Transport-and-Logistics).
+
+120 kg is also the most anyone takes up. From a heap of dug clay or ore, or a heavy stack, you take what brings you to 120 kg and the rest stays lying. What you have just put down yourself you do not scoop up again by walking past it for a minute. An item someone has thrown for a particular person is left for them.
 
 ## Time
 

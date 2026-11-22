@@ -207,6 +207,19 @@ Sneak and right-click the station, or use `/survival cancel`. The unfinished inp
 
 Breaking a station drops its input, second input and product.
 
+### Several stations of a kind
+
+Where more than one station of a kind stands within reach, the commands mean the one you are working:
+
+| Command | Which station |
+| --- | --- |
+| `/survival produce <recipe>` | Your own unfinished work of that recipe, or hand work of it left by someone who is gone; else a free station, one with fire in it before one without; then a busy one (which says it is occupied); a worn-out station last of all |
+| `/survival station`, `collect`, `fuel` | Your own station first, else the nearest |
+
+A firing or a vat that runs by itself is not abandoned work: it is left to finish. Asked to produce again where your own work stands half done, you take it up where you left it, with the work you had done still counted towards your practice. Only the worker, or anyone once the work has been left by someone who is gone, can take unfinished input back out of a station.
+
+Clicking a station with the inputs in hand starts the recipe they fit best: one that asks by name for what is in your offhand, then one you hold enough of, before one that merely does not object. A recipe that two others share an input with may still need `/survival produce <recipe>`.
+
 ## Wear
 
 Every completed job adds one wear to the station. At 256 it is worn out and refuses to start anything. Wear stays with the block when it is broken and placed again, so moving a station does not renew it. Build a new one.

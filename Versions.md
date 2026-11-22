@@ -1,0 +1,38 @@
+---
+title: Versions
+---
+{% include nav.html %}
+
+# Versions
+
+Each frozen version of the mod is named after a plant. These pages describe the newest one.
+
+## Spruce (1.0.0)
+
+Frozen on 21 November 2026, for Minecraft 26.3 with NeoForge 26.3.0.77. The source is tagged `spruce`.
+
+What Spruce adds to the reference as it stood before it:
+
+- **Art, luxuries and culture.** Shore finds, gems, marble, dye and medicine plants; works of art made at the loom, anvil, forge and kiln; dedicated monuments; and a culture score for each society. See [Art, Luxuries and Culture](Art-Luxuries-and-Culture).
+- **Farming.** A swing plough drawn only by tamed horses; field peas and the wild spring foods (wild peas, ramsons); coffee and tea, first found wild and then planted as bushes; tilled ground that lies open for a season before it closes; and frozen ground that takes neither hoe nor plough. See [Agriculture and Livestock](Agriculture-and-Livestock).
+- **Carrying.** No one takes up more than 120 kg. From a heap or a heavy stack you take what brings you to that, and the rest stays lying. What you have just put down you do not scoop up again by walking past it. See [Units and Realism Rules](Units-and-Realism-Rules).
+- **Stone on the shore.** Cobbles lie along beaches and grassy banks. See [Natural Resources and Mining](Natural-Resources-and-Mining).
+- **Pots and stations.** `/survival vessel status` says what a pot holds and how far its boiling has got. Where several stations of a kind stand within reach, each worker is sent to their own work or a free station. See [Water Pottery and Food](Water-Pottery-and-Food) and [Building Crafting and Workstations](Building-Crafting-and-Workstations).
+
+Rules corrected in Spruce:
+
+- A plant first met growing wild is as grown as it looks; a ripe wild cocoa pod is not reset to a seedling. In a world without the regional climate, winter kills tender crops only where winter nights freeze, which spares the jungle.
+- A sickle in a grain field gives the grain instead of the crop's own produce, not both.
+- Maize and melon may be sown from the middle of spring into early summer, in proportion to the season's length.
+- Hungry predators come to a carcass left lying, as to any other meat.
+- Spoiled grain is spoiled, and is not something to eat.
+- A fever-bark draught can be given by right-click like any other remedy.
+- Starting a boil starts the count again; sealing a pot stops it.
+- A sealed pot is opened only for food that can go in or come out.
+- Going back to your own unfinished work at a station keeps the work you had done towards your practice, and is not refused as other labour when the work has already started again with you beside it.
+- No one takes back another worker's unfinished work by shift-using their station.
+- A wreck spills all its cargo, and a collapse breaks the stone it cannot drop and leaves its drops.
+- A filled bundle, a potion, an enchanted or written book, a map, worn equipment or a named item is refused as bulk cargo, since a hold keeps only what a thing is and how old it is.
+- A soldier with a loaded musket and a spare flint fires even when his cartridges are gone, and a gunner sent to another gun leaves the first gun's crew.
+- A plough tills only for someone at the handles who may work that ground, inside the world border.
+- A shell found in flight when a world is loaded has fallen long ago, and is gone.

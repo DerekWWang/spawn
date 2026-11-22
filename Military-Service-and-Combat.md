@@ -59,7 +59,7 @@ Every five seconds each soldier looks after himself.
 | `charge <target>` | Close to hand-to-hand regardless of missile weapons |
 | `fire <target>` | Shoot from where they stand; never close |
 | `mount <animal or vehicle>` and `dismount` | Horses must be tamed, saddled and riderless; a vehicle needs a free seat. Nothing else is ridden |
-| `crew <piece>` | Serve an artillery piece |
+| `crew <piece>` | Serve an artillery piece (a gunner sent to another piece leaves the first one's crew) |
 | `bombard <piece> <pos>` | Lay a piece on a point and keep firing. Given standing within eight blocks of the piece, and refused if the point is out of its reach |
 | `drive <vehicle> <pos>` | Drive a vehicle to a point |
 | `work <pos>` | Labour at a works |
@@ -94,7 +94,7 @@ The musket is a flintlock smoothbore. It is made at a workshop from a barrel, lo
 | Misfire | 1 in 10, 1 in 2 in rain, plus one percentage point for every round since the barrel was cleaned. A misfire spends the cartridge |
 | Fouling | Each round fired slows the next load by 4%. At 40 rounds the barrel will not load at all |
 | Cleaning | Sneak and use for one minute (longer if unskilled). Soldiers stop to clean at 30 rounds |
-| Flint | Good for 40 shots. Then the lock gives no spark until a spare flint is fitted from the inventory (soldiers use their spare flints). The charge stays in the barrel |
+| Flint | Good for 40 shots. Then the lock gives no spark until a spare flint is fitted from the inventory (soldiers use their spare flints). The charge stays in the barrel, and a soldier with a spare flint fits it and fires the loaded gun, cartridges or none |
 | Wear | Each shot wears the piece |
 
 Gunfire stampedes loose animals within ten blocks and shakes the morale of men it lands near.
