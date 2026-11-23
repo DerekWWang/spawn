@@ -33,7 +33,8 @@ There is no dam block. A dam is whatever you build that holds still water above 
 | Tailrace | An open channel beside the turbine's foot on the side away from the reservoir. It must run out under the open sky: a closed pocket is not a tailrace. Of several ways out, the turbine discharges to the lowest water |
 | Head | The fall from the reservoir's surface to the tailwater, or to the turbine's foot if the tailrace is dry. At least 2 m |
 | The wall | Judged all round the reservoir, wherever a built wall has the water on one face and open air or lower water on the other: a gravity wall must be about half as thick as the depth of water against it. It must be of stone, brick, concrete or driven timber; glass, wool and the like hold nothing. A wall that would give way stops the turbine and `status` says where. Living rock, and a bank that is only faced with masonry, are not judged |
-| Flow | 3 m3/s if the reservoir's surface lies in a river and is at least 40 square metres, plus 0.005 m3/s for each square metre of its surface. One turbine passes at most 2 m3/s, and all turbines on one reservoir share the flow, however far apart they stand |
+| Flow | 3 m3/s if the reservoir's surface lies in a river and is at least 40 square metres, plus 0.005 m3/s for each square metre of its surface. A turbine as made has a 2 m runner and passes at most 2 m3/s. All turbines on one reservoir share the flow in proportion to their runners, however far apart they stand |
+| Size | Use another turbine on one that stands and its runner goes to 3 m (three turbines' works in all, passing 4.5 m3/s), then to 4 m (eight, passing 8 m3/s). The larger space must be clear. Sneak and use it with an empty hand to take it down a size. A great runner on a small reservoir gives no more than the water does |
 | Output | 9.81 x flow x head x 0.8 kilowatts. A river dammed 6 m high gives a turbine 94 kW, enough for two dynamos |
 
 A dynamo takes at most 35 kW, so a strong turbine wants several dynamos within four blocks of it.
@@ -42,7 +43,7 @@ A dynamo takes at most 35 kW, so a strong turbine wants several dynamos within f
 
 | Rule | Value |
 | --- | --- |
-| The rotor | Built at an assembly yard: a wheel nine metres across, placed by its hub. It needs the whole 9 x 9 disc clear |
+| The rotor | Built at an assembly yard: a wheel nine metres across, placed by its hub. It needs the whole 9 x 9 disc clear. Use a second rotor on it and it becomes thirteen metres across, sweeping and giving a little over twice as much (rated 21 kW), on a hub at least ten metres up. Sneak and use it with an empty hand to take it back down |
 | The tower | Yours to build. The hub must stand at least 8 m above the ground around it |
 | Clear air | Nothing within four blocks before or behind the disc, except the dynamo and tower directly behind the hub |
 | Wind | About 5.5 m/s in fair weather, 9 in rain and 14 in a storm, freshening and dropping through the day, and a little stronger with height |
