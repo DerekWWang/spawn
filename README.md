@@ -511,9 +511,17 @@ set into the foot of a dam with the reservoir against its intake and a
 tailrace at its foot that runs out under the open sky, and gives 9.81 x flow x head x 0.8 kilowatts, where a
 river gives three cubic metres a second (to a pool of at least forty square
 metres lying in it) and every square metre of reservoir 0.005 more; turbines on
-one reservoir share its flow, and one generating set feeds one switchboard. A wind rotor nine metres across stands at the head of a tower at
+one reservoir share its flow in proportion to their runners, and one generating set feeds one switchboard. A wind rotor nine metres across stands at the head of a tower at
 least eight metres above the ground around, in clear air, and gives by the cube
 of the wind: about two kilowatts in a fair breeze and its rated ten in a storm.
+A wheel is as big as its builder makes it. Use another turbine on one that
+stands and its runner goes from two metres to three (three turbines' works in
+all, passing 4.5 cubic metres a second) and then four (eight, passing eight);
+use another rotor on a rotor and it goes from nine metres to thirteen, sweeping
+and giving twice as much, on a tower two metres higher. The larger space must
+be clear. Sneak and use it with an empty hand to take it down a size and have
+the works back. A great runner on a small reservoir gives no more than the
+water does.
 A power station's dynamos take any of them: steam burns coal, water and wind
 burn nothing, and a dynamo may stand anywhere along the cable duct.
 
@@ -900,8 +908,8 @@ The two are one game, and where they cover the same ground the survival rules wi
 
 A NeoForge mod for Minecraft 26.3 that turns the spreadsheet
 `tools/techtree/Functional_tech_tree_stone_to_server.xlsx` into game mechanics: 526 functions
-(109 theories, 417 practical recipes), 389 items, 66 buildable stations and pieces of
-infrastructure, and 31 kinds of natural deposit.
+(109 theories, 417 practical recipes), 370 items, 66 stations, 19 works of infrastructure that
+are built in the world and never made, and 31 kinds of natural deposit.
 
 Nothing is granted by an era or a research budget. A society can rely on a function only once it
 has **discovered** it, by holding everything the function needs and taking the time to work it out.
@@ -943,11 +951,51 @@ Servers that want the original rules can turn them back on in `config/spawn_9b5f
 `quizMode` (pick the true mechanism from four to discover a function) and
 `theoryRequiredForPractice`.
 
-### Stations are buildings
+### Buildings are built, machines are placed
 
-Every station the survival rules do not build themselves (hearth, blast furnace, chemical plant,
-cleanroom, wafer fab...) is a controller block plus a structure you build around it, sized after the
-real thing. The survival kiln, bloomery, forge, loom and works are single workstations instead. The controller's
+Three kinds of thing stand in the world, and the tree never confuses them.
+
+**A building or a piece of infrastructure is designed and built by whoever wants it.** There is no
+item called a cleanroom, a hospital, a fortified wall or an aqueduct, and no plan to copy.
+
+* **Buildings that house work** (infirmary, hospital, the laboratories, cold store, blood bank,
+  cleanroom, wafer fabs) are any room you build: any shape, closed in on every side and overhead,
+  with a door, on a built floor, with enough floor under enough headroom (an infirmary 25 m2 under
+  2 m; a cleanroom 49 m2 under 3 m, and more floor runs more batches). What you set down in it, or
+  in its wall, is its *fittings* (the laboratory's benches, the cleanroom's air handler), and the
+  fittings say what the room still lacks and where. A cleanroom's every surface must be cleanable,
+  and it needs a fan filter unit in the ceiling over the room for every 16 m2 of floor. A shipyard
+  is a slip you lay: 55 m2 of timber or stone floor round its cradle, running down to open water.
+* **Infrastructure** (fortified wall, paved and asphalt road, stone, steel and suspension bridge,
+  aqueduct, canal, reclaimed farmland, sewer, tunnel, deep-water port, railway, telegraph line,
+  telephone network, submarine cable, clean water supply, high-rise building, data center) is
+  raised block by block, then surveyed: set a cornerstone against it, give it the use
+  (`/building use <cornerstone> aqueduct`; a society must have learned the craft), and the survey
+  measures what stands and asks for no minimum size: an aqueduct is any built channel in which water
+  really runs and which is carried clear of the ground, and it must stand like any other structure.
+  Where a theory or a craft needs one (a telegraph line to study switching), a working one within 16
+  blocks is the evidence.
+  The table under *Engineering* has every measure.
+
+**A machine is placed, and some come in sizes.** A water wheel and a windmill's sails are set down
+as a hub and stand as one wheel. Use timber on the hub to make it larger (a water wheel 3, 5, 7 or
+9 m; sails 5 to 13 m), wrought iron to lengthen a water wheel's axle and make it broader (to 3 m),
+one timber to each metre of arm; sneak and use it with an empty hand to take it down a size. What
+it gives goes with its site, not its price. A water wheel takes half a cubic metre a second
+through each square metre of its floats that dips in the stream, and no more than the stream's own
+section carries; it turns that into 9.81 x flow x (0.65 x fall + 0.15) kilowatts, where the fall
+is the difference in water level from one side of the wheel to the other, as far as four fifths of
+the wheel's height. So a five-metre wheel in a brook a metre wide gives three quarters of a
+kilowatt, the same wheel in a river gives what its one metre of floats can take, a broader one
+takes more of the river, and a metre of fall is worth four times the current. More than a third
+under water it is drowned; in a pond with no current and no fall it does not turn. Sails give by
+the area they sweep and the cube of the wind, and the mill that carries their hub is yours to
+build. Power is counted: a wheel or an engine drives only what it has kilowatts for (a lathe
+takes three quarters, a boring mill two and a half, a rolling mill ten; an atmospheric engine
+gives four).
+
+**A furnace, a kiln, a still or a process plant** is a controller block plus a structure you build
+around it, sized after the real thing. The survival kiln, bloomery, forge, loom and works are single workstations instead. The controller's
 tooltip and screen (hover the title) describe the structure; the screen names the first wrong block
 and its coordinates.
 
@@ -957,14 +1005,11 @@ and its coordinates.
   anything that burns needs a chimney to the sky.
 * **Bigger builds do more.** Furnaces, chemical plants and cleanrooms have several sizes; larger ones
   run more batches per cycle.
-* **Rooms** (laboratories, hospital, cleanroom, wafer fabs) are enclosed halls whose
-  inside is free for equipment. Cleanrooms need one fan filter unit per 16 ceiling blocks.
-  Semiconductor tools (mask aligner, vacuum evaporator, CVD reactor...) must stand
-  *inside* a complete cleanroom when the process calls for one. Lithography is huge: a 25x9x25
-  advanced wafer fab, a 5x4x7 DUV scanner.
-* **Site rules.** A water wheel must dip into flowing water, a windmill must stand in open wind,
-  a shipyard's slipway must run into water, a dam must hold
-  back a reservoir.
+* **Tools in rooms.** Semiconductor tools (mask aligner, vacuum evaporator, CVD reactor...) must
+  stand *inside* a complete cleanroom when the process calls for one, with the room's air against
+  them. Lithography is huge: an advanced wafer fab wants 529 m2 of floor under 7 m, a DUV scanner
+  is 5x4x7.
+* **Site rules.** A dam must hold back a reservoir above open ground.
 * **Infrastructure:** a grain field is a boundary stone with tilled farmland around it; a livestock
   herd is a fenced pen (it slowly yields dung); a shaft or deep mine is a headframe over an open
   shaft 24 or 64 blocks deep; a drilling rig is a 12-high derrick over oil- or gas-bearing rock;
@@ -1047,6 +1092,35 @@ its **use**, and each use asks something of the structure:
 | storage | containers; enclosed under a roof to keep food | counted stock, slower spoilage |
 | pen | ground closed in by fences or walls | room for livestock (3 blocks each) |
 | barrier | to hold the water standing against it, and a storm surge | protected land |
+
+The tree's infrastructure is the same thing with a different question, and no minimum sizes. A work
+has only to be the thing it claims to be, and to obey the physics every structure obeys: it must stand,
+it must hold any water against it, and where it carries water the water must really run. How long, wide
+or tall it is is its builder's affair; the survey reports the measure and sets no bar for it. What
+limits a span is whether it stands (a flat eight-metre deck of solid iron does not; put a pier under it
+and it does).
+
+| Use | What makes it one |
+| --- | --- |
+| fortified_wall | A wall of stone, brick or concrete that cannot be stepped over (two courses) |
+| paved_road | A surface of dressed stone or brick with room to walk over it |
+| asphalt_road | A surface of asphalt with room to walk over it |
+| stone_bridge | A masonry deck carried across a gap, with air or water under it |
+| steel_bridge | An iron or steel deck carried across a gap |
+| suspension_bridge | Such a deck with no pier under it, between two towers that rise above it |
+| aqueduct | A built channel in which water runs, carried clear of the ground somewhere along it |
+| canal | Still water lying between built banks |
+| reclaimed_farmland | Tilled land lying below water that a dyke holds back |
+| sewer_system | A covered conduit (floor, both walls and crown) with water in it |
+| tunnel | A bore a person can walk, under the ground, lined overhead |
+| deep_water_port | A quay wall that holds the water it fronts |
+| railway | Track laid in one line |
+| telegraph_line | Wire run from one place to another, hanging clear of the ground |
+| submarine_telegraph_cable | Cable lying under water |
+| telephone_network | Wire running into an enclosed exchange room |
+| clean_water_supply | A filter bed (open water over sand or gravel) and a covered tank of water |
+| high_rise_building | Enclosed storeys one over another, on an iron, steel or reinforced-concrete frame |
+| data_center | An enclosed hall with servers standing in it |
 
 Right-click the cornerstone for the menu: survey (shows the box and every problem with its
 coordinates), fit the box to what is built, set the use, rename, grow or shrink a side.

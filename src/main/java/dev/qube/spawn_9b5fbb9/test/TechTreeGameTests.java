@@ -68,6 +68,7 @@ public final class TechTreeGameTests {
         add(reg, "ore_features_place_and_are_added_to_biomes", TechTreeGameTests::oreFeatures);
         add(reg, "grid_substation_covers_radius", TechTreeGameTests::gridCovers);
         add(reg, "machine_tool_needs_running_engine", TechTreeGameTests::machineToolNeedsEngine);
+        WorksGameTests.registerFunctions(reg);
         add(reg, "quiz_options_do_not_reshuffle", TechTreeGameTests::quizStable);
         add(reg, "study_discovers_without_quiz", TechTreeGameTests::studyDiscovers);
         add(reg, "practice_runs_ahead_of_theory", TechTreeGameTests::practiceAheadOfTheory);
@@ -311,17 +312,23 @@ public final class TechTreeGameTests {
         }
         StationBlockEntity be = station(h, 6, 1, 2);
         be.revalidateNow();
+        h.assertTrue(!be.isFormed() && be.formation().problem().contains("no door"), "a sealed box is not a room: " + be.formation().problem());
+        h.setBlock(new BlockPos(2, 2, 6), Blocks.IRON_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.HALF,
+                net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER));
+        h.setBlock(new BlockPos(2, 3, 6), Blocks.IRON_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.HALF,
+                net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+        be.revalidateNow();
         h.assertFalse(be.isFormed(), "a cleanroom without fan filter units should not form");
         h.assertTrue(be.formation().problem().contains("fan filter"), "explains the filters: " + be.formation().problem());
         int placed = 0;
-        for (int x = -4; x <= 4 && placed < 6; x += 2) {
+        for (int x = -2; x <= 4 && placed < 6; x += 2) { // over the room itself: a filter set in the head of a wall cleans nothing
             for (int z = 1; z <= 7 && placed < 6; z += 3) {
                 h.setBlock(6 + x, 5, 2 + z, ffu);
                 placed++;
             }
         }
         be.revalidateNow();
-        h.assertTrue(be.isFormed(), "with six filter units the 9x9 room forms: " + be.formation().problem());
+        h.assertTrue(be.isFormed(), "with six filter units the room forms: " + be.formation().problem());
         h.assertTrue(be.interior() != null, "rooms expose their interior");
         h.succeed();
     }
@@ -663,13 +670,15 @@ public final class TechTreeGameTests {
         c = Requirements.station(mill, plate, 1, Requirements.Phase.RUNNING);
         h.assertTrue(c.missing().stream().anyMatch(m -> m.contains("power")), "a cold engine gives no power: " + c.missing());
         engine.setItem(StationBlockEntity.FUEL_SLOT, new ItemStack(Items.COAL, 1));
+        // A four-kilowatt atmospheric engine cannot turn a rolling mill, which takes ten, however much coal it has.
         c = Requirements.station(mill, plate, 1, Requirements.Phase.RUNNING);
-        h.assertFalse(c.missing().stream().anyMatch(m -> m.contains("power")),
-                "an engine with coal within reach can power the mill: " + c.missing());
+        h.assertTrue(c.missing().stream().anyMatch(m -> m.contains("10.0 kW")), "the mill is too much for this engine: " + c.missing());
+        h.assertTrue(engine.powerKw() == 4 && Requirements.mechanicalPower(h.getLevel(), mill.bounds(), false, 2.5),
+                "but it can turn a boring mill, which takes two and a half");
         h.assertValueEqual(engine.getItem(StationBlockEntity.FUEL_SLOT).getCount(), 1, "checking alone burns nothing");
-        c = Requirements.station(mill, plate, 1, Requirements.Phase.RUNNING, true);
-        h.assertTrue(c.ok() || !c.missing().stream().anyMatch(m -> m.contains("power")), "drawing works: " + c.missing());
+        h.assertTrue(Requirements.mechanicalPower(h.getLevel(), mill.bounds(), true, 2.5), "drawing works");
         h.assertTrue(engine.getItem(StationBlockEntity.FUEL_SLOT).isEmpty(), "the engine lights its coal once power is drawn");
+        h.assertTrue(!Requirements.mechanicalPower(h.getLevel(), mill.bounds(), true, 2.5), "and has no power left for a second such load in the same moment");
         h.succeed();
     }
 

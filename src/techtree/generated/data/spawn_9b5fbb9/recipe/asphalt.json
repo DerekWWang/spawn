@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "spawn_9b5fbb9:bitumen",
+    "#spawn_9b5fbb9:resource/stone",
+    "#spawn_9b5fbb9:resource/sand"
+  ],
+  "result": {
+    "count": 4,
+    "id": "spawn_9b5fbb9:asphalt"
+  }
+}

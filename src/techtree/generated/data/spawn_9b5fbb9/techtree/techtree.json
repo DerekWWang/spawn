@@ -1684,7 +1684,8 @@
       "usedBy": 6,
       "stack": 1,
       "shape": "grain",
-      "station": true
+      "station": true,
+      "placed": "Boundary stone"
     },
     {
       "id": "hearth",
@@ -1699,7 +1700,8 @@
       "usedBy": 30,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Hearth"
     },
     {
       "id": "thread",
@@ -1785,6 +1787,7 @@
       "stack": 1,
       "shape": "device",
       "station": true,
+      "placed": "Loom",
       "survival": true
     },
     {
@@ -1847,7 +1850,8 @@
       "usedBy": 41,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Workbench"
     },
     {
       "id": "bone_needle",
@@ -2069,6 +2073,7 @@
       "stack": 1,
       "shape": "device",
       "station": true,
+      "placed": "Kiln",
       "survival": true
     },
     {
@@ -2147,6 +2152,7 @@
       "stack": 1,
       "shape": "device",
       "station": true,
+      "placed": "Forge",
       "survival": true
     },
     {
@@ -2238,6 +2244,7 @@
       "stack": 1,
       "shape": "device",
       "station": true,
+      "placed": "Bloomery",
       "survival": true
     },
     {
@@ -2319,7 +2326,8 @@
       "usedBy": 7,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Pen post"
     },
     {
       "id": "porcelain",
@@ -2363,7 +2371,8 @@
       "usedBy": 12,
       "stack": 1,
       "shape": "ingot",
-      "station": true
+      "station": true,
+      "placed": "Smelting furnace"
     },
     {
       "id": "casting_mold",
@@ -2603,7 +2612,8 @@
       "usedBy": 0,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Irrigation sluice"
     },
     {
       "id": "black_powder",
@@ -2747,7 +2757,8 @@
       "usedBy": 1,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Mine headframe"
     },
     {
       "id": "still",
@@ -2762,7 +2773,8 @@
       "usedBy": 9,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Still"
     },
     {
       "id": "acetic_acid",
@@ -2805,7 +2817,8 @@
       "usedBy": 4,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Blast furnace"
     },
     {
       "id": "brass",
@@ -2834,7 +2847,8 @@
       "usedBy": 1,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Coke oven"
     },
     {
       "id": "draw_plate",
@@ -2866,21 +2880,6 @@
       "shape": "flask"
     },
     {
-      "id": "fortified_wall",
-      "name": "Fortified wall",
-      "category": "infrastructure",
-      "sheetCategory": "Infrastructure",
-      "era": 4,
-      "depth": 16,
-      "madeBy": [
-        "P-283"
-      ],
-      "usedBy": 0,
-      "stack": 1,
-      "shape": "device",
-      "capstone": true
-    },
-    {
       "id": "gear_train",
       "name": "Gear train",
       "category": "tool",
@@ -2907,7 +2906,8 @@
       "usedBy": 7,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Glass furnace"
     },
     {
       "id": "lathe",
@@ -2922,7 +2922,8 @@
       "usedBy": 14,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Lathe"
     },
     {
       "id": "lead",
@@ -2984,21 +2985,6 @@
       "survival": true
     },
     {
-      "id": "paved_road",
-      "name": "Paved road",
-      "category": "infrastructure",
-      "sheetCategory": "Infrastructure",
-      "era": 3,
-      "depth": 16,
-      "madeBy": [
-        "P-279"
-      ],
-      "usedBy": 0,
-      "stack": 1,
-      "shape": "device",
-      "capstone": true
-    },
-    {
       "id": "plough",
       "name": "Plough",
       "category": "product",
@@ -3026,7 +3012,8 @@
       "usedBy": 9,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Screw press"
     },
     {
       "id": "shipyard",
@@ -3041,22 +3028,8 @@
       "usedBy": 4,
       "stack": 1,
       "shape": "ship",
-      "station": true
-    },
-    {
-      "id": "stone_bridge",
-      "name": "Stone bridge",
-      "category": "infrastructure",
-      "sheetCategory": "Infrastructure",
-      "era": 4,
-      "depth": 16,
-      "madeBy": [
-        "P-282"
-      ],
-      "usedBy": 0,
-      "stack": 1,
-      "shape": "device",
-      "capstone": true
+      "station": true,
+      "placed": "Slipway cradle"
     },
     {
       "id": "suction_pump",
@@ -3115,21 +3088,6 @@
       "usedBy": 7,
       "stack": 64,
       "shape": "canister"
-    },
-    {
-      "id": "aqueduct",
-      "name": "Aqueduct",
-      "category": "infrastructure",
-      "sheetCategory": "Infrastructure",
-      "era": 4,
-      "depth": 17,
-      "madeBy": [
-        "P-287"
-      ],
-      "usedBy": 0,
-      "stack": 1,
-      "shape": "device",
-      "capstone": true
     },
     {
       "id": "cannon",
@@ -3260,7 +3218,8 @@
       "usedBy": 2,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Infirmary fittings"
     },
     {
       "id": "laudanum",
@@ -3296,6 +3255,7 @@
       "stack": 1,
       "shape": "ingot",
       "station": true,
+      "placed": "Lead chamber",
       "survival": true
     },
     {
@@ -3397,7 +3357,8 @@
       "usedBy": 6,
       "stack": 1,
       "shape": "flask",
-      "station": true
+      "station": true,
+      "placed": "Water wheel"
     },
     {
       "id": "windmill",
@@ -3412,7 +3373,8 @@
       "usedBy": 1,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Windmill sails"
     },
     {
       "id": "crucible_steel",
@@ -3515,7 +3477,8 @@
       "usedBy": 2,
       "stack": 1,
       "shape": "ingot",
-      "station": true
+      "station": true,
+      "placed": "Printing press"
     },
     {
       "id": "sulfuric_acid",
@@ -3575,7 +3538,8 @@
       "usedBy": 3,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Boring mill"
     },
     {
       "id": "hydrochloric_acid",
@@ -3851,7 +3815,8 @@
       "usedBy": 3,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Engine lathe"
     },
     {
       "id": "leyden_jar",
@@ -3916,21 +3881,6 @@
       "shape": "instrument"
     },
     {
-      "id": "canal",
-      "name": "Canal",
-      "category": "infrastructure",
-      "sheetCategory": "Infrastructure",
-      "era": 5,
-      "depth": 23,
-      "madeBy": [
-        "P-298"
-      ],
-      "usedBy": 0,
-      "stack": 1,
-      "shape": "device",
-      "capstone": true
-    },
-    {
       "id": "hybrid_seed",
       "name": "Hybrid seed",
       "category": "product",
@@ -3957,7 +3907,8 @@
       "usedBy": 1,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Milling machine"
     },
     {
       "id": "precision_gauges",
@@ -3972,21 +3923,6 @@
       "usedBy": 11,
       "stack": 64,
       "shape": "clock"
-    },
-    {
-      "id": "reclaimed_farmland",
-      "name": "Reclaimed farmland",
-      "category": "infrastructure",
-      "sheetCategory": "Infrastructure",
-      "era": 5,
-      "depth": 23,
-      "madeBy": [
-        "P-299"
-      ],
-      "usedBy": 0,
-      "stack": 1,
-      "shape": "device",
-      "capstone": true
     },
     {
       "id": "survey_maps",
@@ -4015,7 +3951,8 @@
       "usedBy": 1,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Atmospheric engine"
     },
     {
       "id": "chemistry_laboratory",
@@ -4030,7 +3967,8 @@
       "usedBy": 35,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Laboratory fittings"
     },
     {
       "id": "hydrogen",
@@ -4063,22 +4001,8 @@
       "stack": 1,
       "shape": "device",
       "station": true,
+      "placed": "Steam engine",
       "survival": true
-    },
-    {
-      "id": "asphalt_road",
-      "name": "Asphalt road",
-      "category": "infrastructure",
-      "sheetCategory": "Infrastructure",
-      "era": 7,
-      "depth": 25,
-      "madeBy": [
-        "P-323"
-      ],
-      "usedBy": 0,
-      "stack": 1,
-      "shape": "device",
-      "capstone": true
     },
     {
       "id": "battery",
@@ -4121,7 +4045,8 @@
       "usedBy": 0,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Deep mine headframe"
     },
     {
       "id": "diagnostic_instruments",
@@ -4207,6 +4132,7 @@
       "stack": 1,
       "shape": "device",
       "station": true,
+      "placed": "Machine shop",
       "survival": true
     },
     {
@@ -4256,7 +4182,8 @@
       "usedBy": 1,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Bessemer converter"
     },
     {
       "id": "glass_fibre",
@@ -4299,21 +4226,6 @@
       "usedBy": 4,
       "stack": 64,
       "shape": "lens"
-    },
-    {
-      "id": "sewer_system",
-      "name": "Sewer system",
-      "category": "infrastructure",
-      "sheetCategory": "Infrastructure",
-      "era": 6,
-      "depth": 26,
-      "madeBy": [
-        "P-307"
-      ],
-      "usedBy": 0,
-      "stack": 1,
-      "shape": "device",
-      "capstone": true
     },
     {
       "id": "coal_tar_aromatics",
@@ -4595,7 +4507,8 @@
       "usedBy": 7,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Rolling mill"
     },
     {
       "id": "steel_wire_rope",
@@ -4742,21 +4655,6 @@
       "shape": "device"
     },
     {
-      "id": "steel_bridge",
-      "name": "Steel bridge",
-      "category": "infrastructure",
-      "sheetCategory": "Infrastructure",
-      "era": 6,
-      "depth": 30,
-      "madeBy": [
-        "P-314"
-      ],
-      "usedBy": 0,
-      "stack": 1,
-      "shape": "ingot",
-      "capstone": true
-    },
-    {
       "id": "steel_pipe",
       "name": "Steel pipe",
       "category": "material",
@@ -4769,35 +4667,6 @@
       "usedBy": 17,
       "stack": 64,
       "shape": "rod"
-    },
-    {
-      "id": "suspension_bridge",
-      "name": "Suspension bridge",
-      "category": "infrastructure",
-      "sheetCategory": "Infrastructure",
-      "era": 7,
-      "depth": 30,
-      "madeBy": [
-        "P-331"
-      ],
-      "usedBy": 0,
-      "stack": 1,
-      "shape": "device",
-      "capstone": true
-    },
-    {
-      "id": "telegraph_line",
-      "name": "Telegraph line",
-      "category": "evidence",
-      "sheetCategory": "Evidence for theory",
-      "era": 7,
-      "depth": 30,
-      "madeBy": [
-        "P-157"
-      ],
-      "usedBy": 3,
-      "stack": 1,
-      "shape": "device"
     },
     {
       "id": "telephone",
@@ -4872,7 +4741,8 @@
       "usedBy": 49,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Chemical plant"
     },
     {
       "id": "compressor",
@@ -4929,22 +4799,8 @@
       "usedBy": 1,
       "stack": 1,
       "shape": "device",
-      "station": true
-    },
-    {
-      "id": "deep_water_port",
-      "name": "Deep-water port",
-      "category": "infrastructure",
-      "sheetCategory": "Infrastructure",
-      "era": 7,
-      "depth": 31,
-      "madeBy": [
-        "P-336"
-      ],
-      "usedBy": 0,
-      "stack": 1,
-      "shape": "flask",
-      "capstone": true
+      "station": true,
+      "placed": "Sluice gate"
     },
     {
       "id": "drilling_rig",
@@ -4959,7 +4815,8 @@
       "usedBy": 0,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Drilling rig"
     },
     {
       "id": "elevator",
@@ -5002,7 +4859,8 @@
       "usedBy": 1,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Hospital fittings"
     },
     {
       "id": "oil_refinery",
@@ -5017,7 +4875,8 @@
       "usedBy": 3,
       "stack": 1,
       "shape": "flask",
-      "station": true
+      "station": true,
+      "placed": "Oil refinery"
     },
     {
       "id": "oxygen",
@@ -5047,7 +4906,8 @@
       "usedBy": 1,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Paper machine"
     },
     {
       "id": "steam_locomotive",
@@ -5092,21 +4952,6 @@
       "shape": "ship"
     },
     {
-      "id": "telephone_network",
-      "name": "Telephone network",
-      "category": "infrastructure",
-      "sheetCategory": "Infrastructure",
-      "era": 7,
-      "depth": 31,
-      "madeBy": [
-        "P-335"
-      ],
-      "usedBy": 0,
-      "stack": 1,
-      "shape": "device",
-      "capstone": true
-    },
-    {
       "id": "wind_tunnel",
       "name": "Wind tunnel",
       "category": "tool",
@@ -5133,7 +4978,8 @@
       "usedBy": 4,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Air separation plant"
     },
     {
       "id": "alumina",
@@ -5237,20 +5083,6 @@
       "shape": "crystal"
     },
     {
-      "id": "high_rise_building",
-      "name": "High-rise building",
-      "category": "product",
-      "sheetCategory": "End product or by-product",
-      "era": 7,
-      "depth": 32,
-      "madeBy": [
-        "P-346"
-      ],
-      "usedBy": 0,
-      "stack": 64,
-      "shape": "device"
-    },
-    {
       "id": "hydrofluoric_acid",
       "name": "Hydrofluoric acid",
       "category": "material",
@@ -5320,7 +5152,8 @@
       "usedBy": 10,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Microbiology laboratory fittings"
     },
     {
       "id": "naphtha",
@@ -5352,21 +5185,6 @@
       "durability": 300
     },
     {
-      "id": "railway",
-      "name": "Railway",
-      "category": "infrastructure",
-      "sheetCategory": "Infrastructure",
-      "era": 6,
-      "depth": 32,
-      "madeBy": [
-        "P-321"
-      ],
-      "usedBy": 0,
-      "stack": 1,
-      "shape": "device",
-      "capstone": true
-    },
-    {
       "id": "refrigeration_unit",
       "name": "Refrigeration unit",
       "category": "tool",
@@ -5395,21 +5213,6 @@
       "shape": "dust"
     },
     {
-      "id": "submarine_telegraph_cable",
-      "name": "Submarine telegraph cable",
-      "category": "infrastructure",
-      "sheetCategory": "Infrastructure",
-      "era": 7,
-      "depth": 32,
-      "madeBy": [
-        "P-344"
-      ],
-      "usedBy": 0,
-      "stack": 1,
-      "shape": "wire",
-      "capstone": true
-    },
-    {
       "id": "cold_store",
       "name": "Cold store",
       "category": "station",
@@ -5422,7 +5225,8 @@
       "usedBy": 1,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Cold store plant"
     },
     {
       "id": "field_artillery",
@@ -5510,21 +5314,6 @@
       "survival": true
     },
     {
-      "id": "tunnel",
-      "name": "Tunnel",
-      "category": "infrastructure",
-      "sheetCategory": "Infrastructure",
-      "era": 7,
-      "depth": 33,
-      "madeBy": [
-        "P-351"
-      ],
-      "usedBy": 0,
-      "stack": 1,
-      "shape": "device",
-      "capstone": true
-    },
-    {
       "id": "arc_welder",
       "name": "Arc welder",
       "category": "tool",
@@ -5565,7 +5354,8 @@
       "usedBy": 13,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Electric arc furnace"
     },
     {
       "id": "insulin",
@@ -5616,6 +5406,7 @@
       "stack": 1,
       "shape": "device",
       "station": true,
+      "placed": "Power station",
       "survival": true
     },
     {
@@ -5693,7 +5484,8 @@
       "usedBy": 42,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Substation"
     },
     {
       "id": "fused_quartz_ware",
@@ -6035,21 +5827,6 @@
       "shape": "tube"
     },
     {
-      "id": "clean_water_supply",
-      "name": "Clean water supply",
-      "category": "infrastructure",
-      "sheetCategory": "Infrastructure",
-      "era": 7,
-      "depth": 37,
-      "madeBy": [
-        "P-370"
-      ],
-      "usedBy": 0,
-      "stack": 1,
-      "shape": "flask",
-      "capstone": true
-    },
-    {
       "id": "copper_foil",
       "name": "Copper foil",
       "category": "material",
@@ -6350,7 +6127,8 @@
       "usedBy": 2,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Fermentation plant"
     },
     {
       "id": "fibreglass_composite",
@@ -6379,7 +6157,8 @@
       "usedBy": 12,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "High-vacuum system"
     },
     {
       "id": "hypodermic_syringe",
@@ -6507,7 +6286,8 @@
       "usedBy": 1,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Siemens reactor"
     },
     {
       "id": "soldering_iron",
@@ -6536,7 +6316,8 @@
       "usedBy": 3,
       "stack": 1,
       "shape": "flask",
-      "station": true
+      "station": true,
+      "placed": "Ultrapure water system"
     },
     {
       "id": "wood_pulp",
@@ -6698,7 +6479,8 @@
       "usedBy": 5,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Vacuum evaporator"
     },
     {
       "id": "x_ray_tube",
@@ -6727,7 +6509,8 @@
       "usedBy": 0,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Blood bank fittings"
     },
     {
       "id": "electronics_laboratory",
@@ -6742,7 +6525,8 @@
       "usedBy": 37,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Electronics laboratory fittings"
     },
     {
       "id": "metal_aircraft",
@@ -6960,7 +6744,8 @@
       "usedBy": 2,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Zone refiner"
     },
     {
       "id": "jet_airliner",
@@ -7004,6 +6789,7 @@
       "stack": 1,
       "shape": "crystal",
       "station": true,
+      "placed": "Crystal puller",
       "survival": true
     },
     {
@@ -7020,6 +6806,7 @@
       "stack": 1,
       "shape": "device",
       "station": true,
+      "placed": "Diffusion furnace",
       "survival": true
     },
     {
@@ -7105,7 +6892,8 @@
       "usedBy": 18,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Cleanroom air handler"
     },
     {
       "id": "lithium_ion_battery",
@@ -7177,7 +6965,8 @@
       "usedBy": 3,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Mask aligner"
     },
     {
       "id": "photomask",
@@ -7264,7 +7053,8 @@
       "usedBy": 1,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "CMP polisher"
     },
     {
       "id": "cvd_reactor",
@@ -7279,7 +7069,8 @@
       "usedBy": 2,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "CVD reactor"
     },
     {
       "id": "hard_disk_drive",
@@ -7308,7 +7099,8 @@
       "usedBy": 1,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Ion implanter"
     },
     {
       "id": "launch_vehicle",
@@ -7365,7 +7157,8 @@
       "usedBy": 1,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "Plasma etcher"
     },
     {
       "id": "power_supply_unit",
@@ -7408,7 +7201,8 @@
       "usedBy": 1,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "CNC machining centre"
     },
     {
       "id": "ct_scanner",
@@ -7465,7 +7259,8 @@
       "usedBy": 1,
       "stack": 1,
       "shape": "wafer",
-      "station": true
+      "station": true,
+      "placed": "Wafer stepper"
     },
     {
       "id": "carbon_fibre_composite",
@@ -7523,7 +7318,8 @@
       "usedBy": 3,
       "stack": 1,
       "shape": "wafer",
-      "station": true
+      "station": true,
+      "placed": "Wafer fab line"
     },
     {
       "id": "crewed_spacecraft",
@@ -7622,7 +7418,8 @@
       "usedBy": 1,
       "stack": 1,
       "shape": "device",
-      "station": true
+      "station": true,
+      "placed": "DUV scanner"
     },
     {
       "id": "satellite_navigation",
@@ -7652,7 +7449,8 @@
       "usedBy": 2,
       "stack": 1,
       "shape": "wafer",
-      "station": true
+      "station": true,
+      "placed": "Advanced wafer fab line"
     },
     {
       "id": "memory_module",
@@ -7698,21 +7496,6 @@
       "survival": true
     },
     {
-      "id": "data_center",
-      "name": "Data center",
-      "category": "infrastructure",
-      "sheetCategory": "Infrastructure",
-      "era": 9,
-      "depth": 65,
-      "madeBy": [
-        "P-267"
-      ],
-      "usedBy": 0,
-      "stack": 1,
-      "shape": "device",
-      "capstone": true
-    },
-    {
       "id": "treatise",
       "name": "Treatise",
       "category": "special",
@@ -7754,6 +7537,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Hearth",
       "hosts": [
         "P-010",
         "P-022",
@@ -7807,6 +7591,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Workbench",
       "hosts": [
         "P-050",
         "P-063",
@@ -7826,7 +7611,6 @@
         "P-152",
         "P-153",
         "P-327",
-        "P-157",
         "P-329",
         "P-164",
         "P-193",
@@ -7863,6 +7647,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Loom",
       "hosts": [],
       "survival": true
     },
@@ -7900,6 +7685,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Kiln",
       "hosts": [],
       "survival": true
     },
@@ -7943,6 +7729,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Forge",
       "hosts": [],
       "survival": true
     },
@@ -7974,6 +7761,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Bloomery",
       "hosts": [],
       "survival": true
     },
@@ -8011,6 +7799,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Smelting furnace",
       "hosts": [
         "P-044",
         "P-045",
@@ -8054,6 +7843,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Still",
       "hosts": [
         "P-069",
         "P-085",
@@ -8095,6 +7885,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Glass furnace",
       "hosts": [
         "P-074",
         "P-078",
@@ -8139,6 +7930,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Blast furnace",
       "hosts": [
         "P-094",
         "P-126",
@@ -8179,6 +7971,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Coke oven",
       "hosts": [
         "P-108"
       ]
@@ -8211,6 +8004,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Lathe",
       "hosts": [
         "P-093",
         "P-293",
@@ -8252,6 +8046,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Screw press",
       "hosts": [
         "P-088",
         "P-328",
@@ -8261,7 +8056,7 @@
       ]
     },
     {
-      "shape": "box",
+      "shape": "yard",
       "tiers": [
         {
           "w": 7,
@@ -8283,13 +8078,14 @@
       "provider": null,
       "room": false,
       "ceiling": null,
-      "note": "A 7 x 13 slipway whose far end runs into open water.",
+      "note": "A slip is laid, not bought: timber or stone under the keel, running down to open water.",
       "id": "shipyard",
       "name": "Shipyard",
       "kind": "station",
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Slipway cradle",
       "hosts": [
         "P-289",
         "P-294",
@@ -8298,7 +8094,7 @@
       ]
     },
     {
-      "shape": "box",
+      "shape": "room",
       "tiers": [
         {
           "w": 7,
@@ -8325,6 +8121,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Infirmary fittings",
       "hosts": []
     },
     {
@@ -8355,77 +8152,78 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Lead chamber",
       "hosts": [],
       "survival": true
     },
     {
-      "shape": "box",
+      "shape": "wheel",
+      "family": "timber",
+      "conditions": [
+        "flowing_water"
+      ],
+      "provider": "mechanical",
+      "note": "Set the hub beside or over the stream so that the lowest floats dip into it.",
+      "id": "water_wheel",
+      "name": "Water wheel",
+      "kind": "station",
+      "power": "none",
+      "fuelTier": 0,
+      "room": false,
+      "ceiling": null,
+      "interior": "any",
+      "openTop": false,
+      "chimney": false,
       "tiers": [
         {
-          "w": 5,
-          "h": 5,
+          "w": 1,
+          "h": 1,
           "d": 1,
           "batch": 1
         }
       ],
-      "casing": "timber",
-      "family": "timber",
-      "interior": "any",
-      "openTop": false,
-      "chimney": false,
-      "fuelTier": 0,
-      "conditions": [
-        "flowing_water"
-      ],
-      "power": "none",
-      "provider": "mechanical",
-      "room": false,
-      "ceiling": null,
-      "note": "A 5 x 5 timber wheel whose bottom dips into flowing water.",
-      "id": "water_wheel",
-      "name": "Water wheel",
-      "kind": "station",
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Water wheel",
+      "casing": null,
       "hosts": [
         "P-290",
         "P-113"
       ]
     },
     {
-      "shape": "box",
-      "tiers": [
-        {
-          "w": 3,
-          "h": 7,
-          "d": 3,
-          "batch": 1
-        }
-      ],
-      "casing": "masonry_timber",
-      "family": "stone",
-      "interior": "air",
-      "openTop": false,
-      "chimney": false,
-      "fuelTier": 0,
+      "shape": "wheel",
+      "family": "timber",
       "conditions": [
         "wind"
       ],
-      "power": "none",
       "provider": "mechanical",
-      "room": false,
-      "ceiling": null,
-      "note": "A hollow tower whose top stands in open wind.",
+      "note": "Set the hub at the head of a mill of your own building, facing clear air.",
       "id": "windmill",
       "name": "Windmill",
       "kind": "station",
+      "power": "none",
+      "fuelTier": 0,
+      "room": false,
+      "ceiling": null,
+      "interior": "any",
+      "openTop": false,
+      "chimney": false,
+      "tiers": [
+        {
+          "w": 1,
+          "h": 1,
+          "d": 1,
+          "batch": 1
+        }
+      ],
       "producer": null,
       "coverage": false,
       "access": null,
-      "hosts": [
-        "P-299"
-      ]
+      "placed": "Windmill sails",
+      "casing": null,
+      "hosts": []
     },
     {
       "shape": "box",
@@ -8455,6 +8253,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Printing press",
       "hosts": [
         "P-095",
         "P-297"
@@ -8488,6 +8287,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Boring mill",
       "hosts": [
         "P-124"
       ]
@@ -8520,6 +8320,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Engine lathe",
       "hosts": [
         "P-121",
         "P-122"
@@ -8553,6 +8354,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Milling machine",
       "hosts": []
     },
     {
@@ -8585,12 +8387,13 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Atmospheric engine",
       "hosts": [
         "P-127"
       ]
     },
     {
-      "shape": "box",
+      "shape": "room",
       "tiers": [
         {
           "w": 7,
@@ -8623,6 +8426,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Laboratory fittings",
       "hosts": [
         "P-303",
         "P-304",
@@ -8676,11 +8480,12 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Steam engine",
       "hosts": [],
       "survival": true
     },
     {
-      "shape": "box",
+      "shape": "room",
       "tiers": [
         {
           "w": 9,
@@ -8719,6 +8524,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Machine shop",
       "hosts": [],
       "survival": true
     },
@@ -8750,6 +8556,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Bessemer converter",
       "hosts": [
         "P-132"
       ]
@@ -8782,6 +8589,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Rolling mill",
       "hosts": [
         "P-138",
         "P-139",
@@ -8823,6 +8631,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Chemical plant",
       "hosts": [
         "P-319",
         "P-320",
@@ -8871,7 +8680,7 @@
       ]
     },
     {
-      "shape": "box",
+      "shape": "room",
       "tiers": [
         {
           "w": 11,
@@ -8898,6 +8707,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Hospital fittings",
       "hosts": []
     },
     {
@@ -8934,6 +8744,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Oil refinery",
       "hosts": [
         "P-143",
         "P-170",
@@ -8968,6 +8779,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Paper machine",
       "hosts": [
         "P-377"
       ]
@@ -9000,12 +8812,13 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Air separation plant",
       "hosts": [
         "P-183"
       ]
     },
     {
-      "shape": "box",
+      "shape": "room",
       "tiers": [
         {
           "w": 7,
@@ -9032,13 +8845,14 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Microbiology laboratory fittings",
       "hosts": [
         "P-353",
         "P-379"
       ]
     },
     {
-      "shape": "box",
+      "shape": "room",
       "tiers": [
         {
           "w": 5,
@@ -9065,6 +8879,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Cold store plant",
       "hosts": []
     },
     {
@@ -9101,6 +8916,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Electric arc furnace",
       "hosts": [
         "P-182",
         "P-360",
@@ -9142,6 +8958,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Power station",
       "hosts": [],
       "survival": true
     },
@@ -9173,6 +8990,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Fermentation plant",
       "hosts": [
         "P-391",
         "P-406"
@@ -9206,6 +9024,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "High-vacuum system",
       "hosts": [
         "P-399",
         "P-243"
@@ -9239,6 +9058,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Siemens reactor",
       "hosts": [
         "P-218"
       ]
@@ -9273,6 +9093,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Ultrapure water system",
       "hosts": [
         "P-219"
       ]
@@ -9305,12 +9126,13 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Vacuum evaporator",
       "hosts": [
         "P-255"
       ]
     },
     {
-      "shape": "box",
+      "shape": "room",
       "tiers": [
         {
           "w": 5,
@@ -9337,10 +9159,11 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Blood bank fittings",
       "hosts": []
     },
     {
-      "shape": "box",
+      "shape": "room",
       "tiers": [
         {
           "w": 7,
@@ -9367,6 +9190,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Electronics laboratory fittings",
       "hosts": [
         "P-221",
         "P-395",
@@ -9413,6 +9237,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Zone refiner",
       "hosts": [
         "P-224"
       ]
@@ -9445,6 +9270,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Crystal puller",
       "hosts": [],
       "survival": true
     },
@@ -9476,11 +9302,12 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Diffusion furnace",
       "hosts": [],
       "survival": true
     },
     {
-      "shape": "box",
+      "shape": "room",
       "tiers": [
         {
           "w": 9,
@@ -9515,13 +9342,14 @@
         "block": "spawn_9b5fbb9:fan_filter_unit",
         "perArea": 16
       },
-      "note": "Sealed panels, glass and iron doors; one fan filter unit per 16 ceiling blocks.",
+      "note": "Sealed panels, glass and iron doors, with filtered air coming down from the ceiling.",
       "id": "cleanroom",
       "name": "Cleanroom",
       "kind": "station",
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Cleanroom air handler",
       "hosts": [
         "P-234",
         "P-249",
@@ -9559,6 +9387,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Mask aligner",
       "hosts": []
     },
     {
@@ -9589,6 +9418,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "CMP polisher",
       "hosts": []
     },
     {
@@ -9619,6 +9449,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "CVD reactor",
       "hosts": [
         "P-254"
       ]
@@ -9651,6 +9482,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Ion implanter",
       "hosts": []
     },
     {
@@ -9681,6 +9513,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Plasma etcher",
       "hosts": []
     },
     {
@@ -9711,6 +9544,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "CNC machining centre",
       "hosts": [
         "P-414"
       ]
@@ -9743,10 +9577,11 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Wafer stepper",
       "hosts": []
     },
     {
-      "shape": "box",
+      "shape": "room",
       "tiers": [
         {
           "w": 15,
@@ -9769,13 +9604,14 @@
         "block": "spawn_9b5fbb9:fan_filter_unit",
         "perArea": 16
       },
-      "note": "A 15 x 15 cleanroom hall.",
+      "note": "A cleanroom hall.",
       "id": "wafer_fab",
       "name": "Wafer fab",
       "kind": "station",
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Wafer fab line",
       "hosts": [
         "P-258",
         "P-259"
@@ -9809,10 +9645,11 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "DUV scanner",
       "hosts": []
     },
     {
-      "shape": "box",
+      "shape": "room",
       "tiers": [
         {
           "w": 25,
@@ -9835,13 +9672,14 @@
         "block": "spawn_9b5fbb9:fan_filter_unit",
         "perArea": 16
       },
-      "note": "A 25 x 25 cleanroom hall nine blocks high.",
+      "note": "A great cleanroom hall, seven metres clear under the filters.",
       "id": "advanced_wafer_fab",
       "name": "Advanced wafer fab",
       "kind": "station",
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Advanced wafer fab line",
       "hosts": [
         "P-264",
         "P-265"
@@ -9883,6 +9721,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Boundary stone",
       "casing": null,
       "hosts": []
     },
@@ -9927,6 +9766,7 @@
       ],
       "coverage": false,
       "access": null,
+      "placed": "Pen post",
       "casing": null,
       "hosts": [
         "P-037"
@@ -9968,6 +9808,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Irrigation sluice",
       "casing": null,
       "hosts": []
     },
@@ -10005,6 +9846,7 @@
       ],
       "producer": null,
       "coverage": false,
+      "placed": "Mine headframe",
       "casing": null,
       "hosts": []
     },
@@ -10042,6 +9884,7 @@
       ],
       "producer": null,
       "coverage": false,
+      "placed": "Deep mine headframe",
       "casing": null,
       "hosts": []
     },
@@ -10077,6 +9920,7 @@
       "kind": "infrastructure",
       "coverage": false,
       "access": null,
+      "placed": "Drilling rig",
       "hosts": []
     },
     {
@@ -10106,6 +9950,7 @@
       "producer": null,
       "coverage": false,
       "access": null,
+      "placed": "Sluice gate",
       "casing": null,
       "hosts": []
     },
@@ -10137,7 +9982,258 @@
       "kind": "infrastructure",
       "producer": null,
       "access": null,
+      "placed": "Substation",
       "hosts": []
+    }
+  ],
+  "works": [
+    {
+      "id": "fortified_wall",
+      "name": "Fortified wall",
+      "era": 4,
+      "builtBy": "P-283",
+      "hint": "a wall of stone, brick or concrete that cannot be stepped over; how long, high and thick is yours to judge",
+      "materials": [
+        "Cut stone",
+        "Mortar",
+        "Timber"
+      ]
+    },
+    {
+      "id": "paved_road",
+      "name": "Paved road",
+      "era": 3,
+      "builtBy": "P-279",
+      "hint": "a way surfaced with dressed stone or brick, with room to walk over it",
+      "materials": [
+        "Cut stone",
+        "Sand",
+        "Stone"
+      ]
+    },
+    {
+      "id": "stone_bridge",
+      "name": "Stone bridge",
+      "era": 4,
+      "builtBy": "P-282",
+      "hint": "a masonry deck carried across a gap, with air or water under it, that stands",
+      "materials": [
+        "Cut stone",
+        "Mortar",
+        "Timber"
+      ]
+    },
+    {
+      "id": "aqueduct",
+      "name": "Aqueduct",
+      "era": 4,
+      "builtBy": "P-287",
+      "hint": "a built channel that carries running water clear of the ground: it must fall along its length so that the water flows, and it must stand",
+      "materials": [
+        "Cut stone",
+        "Mortar",
+        "Brick",
+        "Lead"
+      ]
+    },
+    {
+      "id": "canal",
+      "name": "Canal",
+      "era": 5,
+      "builtBy": "P-298",
+      "hint": "a cut of still water between built banks",
+      "materials": [
+        "Cut stone",
+        "Mortar",
+        "Timber",
+        "Clay"
+      ]
+    },
+    {
+      "id": "reclaimed_farmland",
+      "name": "Reclaimed farmland",
+      "era": 5,
+      "builtBy": "P-299",
+      "hint": "tilled land lying below the level of water that a sound dyke holds back",
+      "materials": [
+        "Timber",
+        "Clay"
+      ]
+    },
+    {
+      "id": "asphalt_road",
+      "name": "Asphalt road",
+      "era": 7,
+      "builtBy": "P-323",
+      "hint": "a way surfaced with asphalt, with room to walk over it",
+      "materials": [
+        "Bitumen",
+        "Stone",
+        "Sand"
+      ]
+    },
+    {
+      "id": "sewer_system",
+      "name": "Sewer system",
+      "era": 6,
+      "builtBy": "P-307",
+      "hint": "a covered conduit of brick, stone or concrete, floor, walls and crown, with water in it",
+      "materials": [
+        "Brick",
+        "Cement",
+        "Sand",
+        "Water"
+      ]
+    },
+    {
+      "id": "steel_bridge",
+      "name": "Steel bridge",
+      "era": 6,
+      "builtBy": "P-314",
+      "hint": "an iron or steel deck carried across a gap, with air or water under it, that stands",
+      "materials": [
+        "Steel plate",
+        "Cut stone",
+        "Mortar"
+      ]
+    },
+    {
+      "id": "suspension_bridge",
+      "name": "Suspension bridge",
+      "era": 7,
+      "builtBy": "P-331",
+      "hint": "an iron or steel deck carried across a gap with no pier under it, between two towers that rise above the deck, that stands",
+      "materials": [
+        "Steel wire rope",
+        "Steel plate",
+        "Reinforced concrete"
+      ]
+    },
+    {
+      "id": "telegraph_line",
+      "name": "Telegraph line",
+      "era": 7,
+      "builtBy": "P-157",
+      "hint": "wire run from one place to another, strung clear of the ground",
+      "materials": [
+        "Battery",
+        "Copper wire",
+        "Electromagnet",
+        "Brass",
+        "Timber",
+        "Glassware"
+      ]
+    },
+    {
+      "id": "deep_water_port",
+      "name": "Deep-water port",
+      "era": 7,
+      "builtBy": "P-336",
+      "hint": "a quay wall that stands sound against the water it fronts",
+      "materials": [
+        "Reinforced concrete",
+        "Cut stone",
+        "Steel plate"
+      ]
+    },
+    {
+      "id": "telephone_network",
+      "name": "Telephone network",
+      "era": 7,
+      "builtBy": "P-335",
+      "hint": "wire that runs into an enclosed exchange room",
+      "materials": [
+        "Relay",
+        "Insulated wire",
+        "Telephone",
+        "Lead-acid battery"
+      ]
+    },
+    {
+      "id": "high_rise_building",
+      "name": "High-rise building",
+      "era": 7,
+      "builtBy": "P-346",
+      "hint": "a building of enclosed storeys one over another, carried on an iron, steel or reinforced-concrete frame, that stands",
+      "materials": [
+        "Steel plate",
+        "Reinforced concrete",
+        "Glass plate",
+        "Elevator",
+        "Brick"
+      ]
+    },
+    {
+      "id": "railway",
+      "name": "Railway",
+      "era": 6,
+      "builtBy": "P-321",
+      "hint": "rail track laid in one line",
+      "materials": [
+        "Steel plate",
+        "Timber",
+        "Stone",
+        "Steam locomotive",
+        "Survey maps"
+      ]
+    },
+    {
+      "id": "submarine_telegraph_cable",
+      "name": "Submarine telegraph cable",
+      "era": 7,
+      "builtBy": "P-344",
+      "hint": "cable laid on the bed under water",
+      "materials": [
+        "Copper wire",
+        "Rubber",
+        "Steel wire rope",
+        "Bitumen"
+      ]
+    },
+    {
+      "id": "tunnel",
+      "name": "Tunnel",
+      "era": 7,
+      "builtBy": "P-351",
+      "hint": "a bore a person can walk, driven under the ground and lined overhead",
+      "materials": [
+        "Dynamite",
+        "Timber",
+        "Reinforced concrete",
+        "Steel plate"
+      ]
+    },
+    {
+      "id": "clean_water_supply",
+      "name": "Clean water supply",
+      "era": 7,
+      "builtBy": "P-370",
+      "hint": "a filter bed of water standing over sand, and a covered tank of the filtered water",
+      "materials": [
+        "Sand",
+        "Chlorine",
+        "Reinforced concrete",
+        "Steel pipe",
+        "Electric motor"
+      ]
+    },
+    {
+      "id": "data_center",
+      "name": "Data center",
+      "era": 9,
+      "builtBy": "P-267",
+      "hint": "an enclosed hall with servers standing in it",
+      "materials": [
+        "Server",
+        "Fibre-optic link",
+        "Refrigeration unit",
+        "Lead-acid battery",
+        "Diesel generator",
+        "Reinforced concrete",
+        "Transformer",
+        "Network cable",
+        "Steel plate"
+      ]
     }
   ],
   "functions": [
@@ -13979,30 +14075,8 @@
       "id": "P-279",
       "name": "Road paving",
       "type": "practical",
-      "inputs": [
-        {
-          "ref": "item:cut_stone",
-          "name": "Cut stone",
-          "count": 1
-        },
-        {
-          "ref": "tag:sand",
-          "name": "Sand",
-          "count": 1
-        },
-        {
-          "ref": "tag:stone",
-          "name": "Stone",
-          "count": 1
-        }
-      ],
-      "outputs": [
-        {
-          "ref": "item:paved_road",
-          "name": "Paved road",
-          "count": 1
-        }
-      ],
+      "inputs": [],
+      "outputs": [],
       "means": [
         {
           "ref": "item:bronze_tool_set",
@@ -14024,9 +14098,11 @@
       "depth": 16,
       "prerequisites": 41,
       "unlocks": 0,
-      "mode": "hand",
+      "mode": "world",
       "host": null,
-      "ticks": 300
+      "builds": "paved_road",
+      "worldHint": "Built, not made: raise a way surfaced with dressed stone or brick, with room to walk over it. Set a cornerstone against it and give it the use 'paved_road' (/building use); the survey says what it still lacks. Built of cut stone, sand, stone.",
+      "ticks": 60
     },
     {
       "id": "P-057",
@@ -15236,30 +15312,8 @@
       "id": "P-282",
       "name": "Arch bridge building",
       "type": "practical",
-      "inputs": [
-        {
-          "ref": "item:cut_stone",
-          "name": "Cut stone",
-          "count": 1
-        },
-        {
-          "ref": "item:mortar",
-          "name": "Mortar",
-          "count": 1
-        },
-        {
-          "ref": "item:timber",
-          "name": "Timber",
-          "count": 1
-        }
-      ],
-      "outputs": [
-        {
-          "ref": "item:stone_bridge",
-          "name": "Stone bridge",
-          "count": 1
-        }
-      ],
+      "inputs": [],
+      "outputs": [],
       "means": [
         {
           "ref": "item:iron_tool_set",
@@ -15281,38 +15335,18 @@
       "depth": 16,
       "prerequisites": 61,
       "unlocks": 0,
-      "mode": "hand",
+      "mode": "world",
       "host": null,
-      "ticks": 300
+      "builds": "stone_bridge",
+      "worldHint": "Built, not made: raise a masonry deck carried across a gap, with air or water under it, that stands. Set a cornerstone against it and give it the use 'stone_bridge' (/building use); the survey says what it still lacks. Built of cut stone, mortar, timber.",
+      "ticks": 60
     },
     {
       "id": "P-283",
       "name": "Fortification building",
       "type": "practical",
-      "inputs": [
-        {
-          "ref": "item:cut_stone",
-          "name": "Cut stone",
-          "count": 1
-        },
-        {
-          "ref": "item:mortar",
-          "name": "Mortar",
-          "count": 1
-        },
-        {
-          "ref": "item:timber",
-          "name": "Timber",
-          "count": 1
-        }
-      ],
-      "outputs": [
-        {
-          "ref": "item:fortified_wall",
-          "name": "Fortified wall",
-          "count": 1
-        }
-      ],
+      "inputs": [],
+      "outputs": [],
       "means": [
         {
           "ref": "item:iron_tool_set",
@@ -15334,9 +15368,11 @@
       "depth": 16,
       "prerequisites": 61,
       "unlocks": 0,
-      "mode": "hand",
+      "mode": "world",
       "host": null,
-      "ticks": 300
+      "builds": "fortified_wall",
+      "worldHint": "Built, not made: raise a wall of stone, brick or concrete that cannot be stepped over; how long, high and thick is yours to judge. Set a cornerstone against it and give it the use 'fortified_wall' (/building use); the survey says what it still lacks. Built of cut stone, mortar, timber.",
+      "ticks": 60
     },
     {
       "id": "P-284",
@@ -15753,35 +15789,8 @@
       "id": "P-287",
       "name": "Aqueduct building",
       "type": "practical",
-      "inputs": [
-        {
-          "ref": "item:cut_stone",
-          "name": "Cut stone",
-          "count": 1
-        },
-        {
-          "ref": "item:mortar",
-          "name": "Mortar",
-          "count": 1
-        },
-        {
-          "ref": "item:brick",
-          "name": "Brick",
-          "count": 1
-        },
-        {
-          "ref": "item:lead",
-          "name": "Lead",
-          "count": 1
-        }
-      ],
-      "outputs": [
-        {
-          "ref": "item:aqueduct",
-          "name": "Aqueduct",
-          "count": 1
-        }
-      ],
+      "inputs": [],
+      "outputs": [],
       "means": [
         {
           "ref": "item:iron_tool_set",
@@ -15804,9 +15813,11 @@
       "depth": 17,
       "prerequisites": 64,
       "unlocks": 0,
-      "mode": "hand",
+      "mode": "world",
       "host": null,
-      "ticks": 350
+      "builds": "aqueduct",
+      "worldHint": "Built, not made: raise a built channel that carries running water clear of the ground: it must fall along its length so that the water flows, and it must stand. Set a cornerstone against it and give it the use 'aqueduct' (/building use); the survey says what it still lacks. Built of cut stone, mortar, brick, lead.",
+      "ticks": 60
     },
     {
       "id": "P-288",
@@ -18402,35 +18413,8 @@
       "id": "P-298",
       "name": "Canal building",
       "type": "practical",
-      "inputs": [
-        {
-          "ref": "item:cut_stone",
-          "name": "Cut stone",
-          "count": 1
-        },
-        {
-          "ref": "item:mortar",
-          "name": "Mortar",
-          "count": 1
-        },
-        {
-          "ref": "item:timber",
-          "name": "Timber",
-          "count": 1
-        },
-        {
-          "ref": "tag:clay",
-          "name": "Clay",
-          "count": 1
-        }
-      ],
-      "outputs": [
-        {
-          "ref": "item:canal",
-          "name": "Canal",
-          "count": 1
-        }
-      ],
+      "inputs": [],
+      "outputs": [],
       "means": [
         {
           "ref": "item:theodolite",
@@ -18457,33 +18441,18 @@
       "depth": 23,
       "prerequisites": 94,
       "unlocks": 0,
-      "mode": "hand",
+      "mode": "world",
       "host": null,
-      "ticks": 350
+      "builds": "canal",
+      "worldHint": "Built, not made: raise a cut of still water between built banks. Set a cornerstone against it and give it the use 'canal' (/building use); the survey says what it still lacks. Built of cut stone, mortar, timber, clay.",
+      "ticks": 60
     },
     {
       "id": "P-299",
       "name": "Land drainage",
       "type": "practical",
-      "inputs": [
-        {
-          "ref": "item:timber",
-          "name": "Timber",
-          "count": 1
-        },
-        {
-          "ref": "tag:clay",
-          "name": "Clay",
-          "count": 1
-        }
-      ],
-      "outputs": [
-        {
-          "ref": "item:reclaimed_farmland",
-          "name": "Reclaimed farmland",
-          "count": 1
-        }
-      ],
+      "inputs": [],
+      "outputs": [],
       "means": [
         {
           "ref": "station:windmill",
@@ -18509,9 +18478,11 @@
       "depth": 23,
       "prerequisites": 88,
       "unlocks": 0,
-      "mode": "station",
-      "host": "windmill",
-      "ticks": 240
+      "mode": "world",
+      "host": null,
+      "builds": "reclaimed_farmland",
+      "worldHint": "Built, not made: raise tilled land lying below the level of water that a sound dyke holds back. Set a cornerstone against it and give it the use 'reclaimed_farmland' (/building use); the survey says what it still lacks. Built of timber, clay.",
+      "ticks": 60
     },
     {
       "id": "P-106",
@@ -20872,35 +20843,8 @@
       "id": "P-307",
       "name": "Sewer building",
       "type": "practical",
-      "inputs": [
-        {
-          "ref": "item:brick",
-          "name": "Brick",
-          "count": 1
-        },
-        {
-          "ref": "item:cement",
-          "name": "Cement",
-          "count": 1
-        },
-        {
-          "ref": "tag:sand",
-          "name": "Sand",
-          "count": 1
-        },
-        {
-          "ref": "env:water",
-          "name": "Water",
-          "count": 1
-        }
-      ],
-      "outputs": [
-        {
-          "ref": "item:sewer_system",
-          "name": "Sewer system",
-          "count": 1
-        }
-      ],
+      "inputs": [],
+      "outputs": [],
       "means": [
         {
           "ref": "item:theodolite",
@@ -20923,9 +20867,11 @@
       "depth": 26,
       "prerequisites": 128,
       "unlocks": 0,
-      "mode": "hand",
+      "mode": "world",
       "host": null,
-      "ticks": 350
+      "builds": "sewer_system",
+      "worldHint": "Built, not made: raise a covered conduit of brick, stone or concrete, floor, walls and crown, with water in it. Set a cornerstone against it and give it the use 'sewer_system' (/building use); the survey says what it still lacks. Built of brick, cement, sand, water.",
+      "ticks": 60
     },
     {
       "id": "P-132",
@@ -21666,30 +21612,8 @@
       "id": "P-314",
       "name": "Steel bridge building",
       "type": "practical",
-      "inputs": [
-        {
-          "ref": "item:steel_plate",
-          "name": "Steel plate",
-          "count": 1
-        },
-        {
-          "ref": "item:cut_stone",
-          "name": "Cut stone",
-          "count": 1
-        },
-        {
-          "ref": "item:mortar",
-          "name": "Mortar",
-          "count": 1
-        }
-      ],
-      "outputs": [
-        {
-          "ref": "item:steel_bridge",
-          "name": "Steel bridge",
-          "count": 1
-        }
-      ],
+      "inputs": [],
+      "outputs": [],
       "means": [
         {
           "ref": "item:iron_tool_set",
@@ -21711,9 +21635,11 @@
       "depth": 30,
       "prerequisites": 133,
       "unlocks": 0,
-      "mode": "hand",
+      "mode": "world",
       "host": null,
-      "ticks": 460
+      "builds": "steel_bridge",
+      "worldHint": "Built, not made: raise an iron or steel deck carried across a gap, with air or water under it, that stands. Set a cornerstone against it and give it the use 'steel_bridge' (/building use); the survey says what it still lacks. Built of steel plate, cut stone, mortar.",
+      "ticks": 60
     },
     {
       "id": "P-140",
@@ -22329,40 +22255,8 @@
       "id": "P-321",
       "name": "Railway building",
       "type": "practical",
-      "inputs": [
-        {
-          "ref": "item:steel_plate",
-          "name": "Steel plate",
-          "count": 1
-        },
-        {
-          "ref": "item:timber",
-          "name": "Timber",
-          "count": 1
-        },
-        {
-          "ref": "tag:stone",
-          "name": "Stone",
-          "count": 1
-        },
-        {
-          "ref": "item:steam_locomotive",
-          "name": "Steam locomotive",
-          "count": 1
-        },
-        {
-          "ref": "item:survey_maps",
-          "name": "Survey maps",
-          "count": 1
-        }
-      ],
-      "outputs": [
-        {
-          "ref": "item:railway",
-          "name": "Railway",
-          "count": 1
-        }
-      ],
+      "inputs": [],
+      "outputs": [],
       "means": [
         {
           "ref": "item:theodolite",
@@ -22385,9 +22279,11 @@
       "depth": 32,
       "prerequisites": 142,
       "unlocks": 0,
-      "mode": "hand",
+      "mode": "world",
       "host": null,
-      "ticks": 400
+      "builds": "railway",
+      "worldHint": "Built, not made: raise rail track laid in one line. Set a cornerstone against it and give it the use 'railway' (/building use); the survey says what it still lacks. Built of steel plate, timber, stone, steam locomotive, survey maps.",
+      "ticks": 60
     },
     {
       "id": "T-48",
@@ -22878,30 +22774,8 @@
       "id": "P-323",
       "name": "Asphalt road building",
       "type": "practical",
-      "inputs": [
-        {
-          "ref": "tag:bitumen",
-          "name": "Bitumen",
-          "count": 1
-        },
-        {
-          "ref": "tag:stone",
-          "name": "Stone",
-          "count": 1
-        },
-        {
-          "ref": "tag:sand",
-          "name": "Sand",
-          "count": 1
-        }
-      ],
-      "outputs": [
-        {
-          "ref": "item:asphalt_road",
-          "name": "Asphalt road",
-          "count": 1
-        }
-      ],
+      "inputs": [],
+      "outputs": [],
       "means": [
         {
           "ref": "station:steam_engine",
@@ -22921,9 +22795,11 @@
       "depth": 25,
       "prerequisites": 118,
       "unlocks": 0,
-      "mode": "hand",
+      "mode": "world",
       "host": null,
-      "ticks": 460
+      "builds": "asphalt_road",
+      "worldHint": "Built, not made: raise a way surfaced with asphalt, with room to walk over it. Set a cornerstone against it and give it the use 'asphalt_road' (/building use); the survey says what it still lacks. Built of bitumen, stone, sand.",
+      "ticks": 60
     },
     {
       "id": "T-52",
@@ -23772,45 +23648,8 @@
       "id": "P-157",
       "name": "Telegraph building",
       "type": "practical",
-      "inputs": [
-        {
-          "ref": "item:battery",
-          "name": "Battery",
-          "count": 1
-        },
-        {
-          "ref": "item:copper_wire",
-          "name": "Copper wire",
-          "count": 1
-        },
-        {
-          "ref": "item:electromagnet",
-          "name": "Electromagnet",
-          "count": 1
-        },
-        {
-          "ref": "item:brass",
-          "name": "Brass",
-          "count": 1
-        },
-        {
-          "ref": "item:timber",
-          "name": "Timber",
-          "count": 1
-        },
-        {
-          "ref": "item:glassware",
-          "name": "Glassware",
-          "count": 1
-        }
-      ],
-      "outputs": [
-        {
-          "ref": "item:telegraph_line",
-          "name": "Telegraph line",
-          "count": 1
-        }
-      ],
+      "inputs": [],
+      "outputs": [],
       "means": [
         {
           "ref": "station:workbench",
@@ -23828,9 +23667,11 @@
       "depth": 30,
       "prerequisites": 134,
       "unlocks": 3,
-      "mode": "station",
-      "host": "workbench",
-      "ticks": 240
+      "mode": "world",
+      "host": null,
+      "builds": "telegraph_line",
+      "worldHint": "Built, not made: raise wire run from one place to another, strung clear of the ground. Set a cornerstone against it and give it the use 'telegraph_line' (/building use); the survey says what it still lacks. Built of battery, copper wire, electromagnet, brass, timber, glassware.",
+      "ticks": 60
     },
     {
       "id": "P-158",
@@ -24219,30 +24060,8 @@
       "id": "P-331",
       "name": "Suspension bridge building",
       "type": "practical",
-      "inputs": [
-        {
-          "ref": "item:steel_wire_rope",
-          "name": "Steel wire rope",
-          "count": 1
-        },
-        {
-          "ref": "item:steel_plate",
-          "name": "Steel plate",
-          "count": 1
-        },
-        {
-          "ref": "item:reinforced_concrete",
-          "name": "Reinforced concrete",
-          "count": 1
-        }
-      ],
-      "outputs": [
-        {
-          "ref": "item:suspension_bridge",
-          "name": "Suspension bridge",
-          "count": 1
-        }
-      ],
+      "inputs": [],
+      "outputs": [],
       "means": [
         {
           "ref": "station:machine_shop",
@@ -24264,9 +24083,11 @@
       "depth": 30,
       "prerequisites": 136,
       "unlocks": 0,
-      "mode": "hand",
+      "mode": "world",
       "host": null,
-      "ticks": 660
+      "builds": "suspension_bridge",
+      "worldHint": "Built, not made: raise an iron or steel deck carried across a gap with no pier under it, between two towers that rise above the deck, that stands. Set a cornerstone against it and give it the use 'suspension_bridge' (/building use); the survey says what it still lacks. Built of steel wire rope, steel plate, reinforced concrete.",
+      "ticks": 60
     },
     {
       "id": "P-332",
@@ -24718,35 +24539,8 @@
       "id": "P-335",
       "name": "Exchange building",
       "type": "practical",
-      "inputs": [
-        {
-          "ref": "item:relay",
-          "name": "Relay",
-          "count": 1
-        },
-        {
-          "ref": "item:insulated_wire",
-          "name": "Insulated wire",
-          "count": 1
-        },
-        {
-          "ref": "item:telephone",
-          "name": "Telephone",
-          "count": 1
-        },
-        {
-          "ref": "item:lead_acid_battery",
-          "name": "Lead-acid battery",
-          "count": 1
-        }
-      ],
-      "outputs": [
-        {
-          "ref": "item:telephone_network",
-          "name": "Telephone network",
-          "count": 1
-        }
-      ],
+      "inputs": [],
+      "outputs": [],
       "means": [
         {
           "ref": "station:machine_shop",
@@ -24764,38 +24558,18 @@
       "depth": 31,
       "prerequisites": 142,
       "unlocks": 0,
-      "mode": "hand",
+      "mode": "world",
       "host": null,
-      "ticks": 680
+      "builds": "telephone_network",
+      "worldHint": "Built, not made: raise wire that runs into an enclosed exchange room. Set a cornerstone against it and give it the use 'telephone_network' (/building use); the survey says what it still lacks. Built of relay, insulated wire, telephone, lead-acid battery.",
+      "ticks": 60
     },
     {
       "id": "P-336",
       "name": "Harbour works",
       "type": "practical",
-      "inputs": [
-        {
-          "ref": "item:reinforced_concrete",
-          "name": "Reinforced concrete",
-          "count": 1
-        },
-        {
-          "ref": "item:cut_stone",
-          "name": "Cut stone",
-          "count": 1
-        },
-        {
-          "ref": "item:steel_plate",
-          "name": "Steel plate",
-          "count": 1
-        }
-      ],
-      "outputs": [
-        {
-          "ref": "item:deep_water_port",
-          "name": "Deep-water port",
-          "count": 1
-        }
-      ],
+      "inputs": [],
+      "outputs": [],
       "means": [
         {
           "ref": "item:power_shovel",
@@ -24817,9 +24591,11 @@
       "depth": 31,
       "prerequisites": 138,
       "unlocks": 0,
-      "mode": "hand",
+      "mode": "world",
       "host": null,
-      "ticks": 660
+      "builds": "deep_water_port",
+      "worldHint": "Built, not made: raise a quay wall that stands sound against the water it fronts. Set a cornerstone against it and give it the use 'deep_water_port' (/building use); the survey says what it still lacks. Built of reinforced concrete, cut stone, steel plate.",
+      "ticks": 60
     },
     {
       "id": "P-337",
@@ -25535,35 +25311,8 @@
       "id": "P-344",
       "name": "Cable laying",
       "type": "practical",
-      "inputs": [
-        {
-          "ref": "item:copper_wire",
-          "name": "Copper wire",
-          "count": 1
-        },
-        {
-          "ref": "item:rubber",
-          "name": "Rubber",
-          "count": 1
-        },
-        {
-          "ref": "item:steel_wire_rope",
-          "name": "Steel wire rope",
-          "count": 1
-        },
-        {
-          "ref": "tag:bitumen",
-          "name": "Bitumen",
-          "count": 1
-        }
-      ],
-      "outputs": [
-        {
-          "ref": "item:submarine_telegraph_cable",
-          "name": "Submarine telegraph cable",
-          "count": 1
-        }
-      ],
+      "inputs": [],
+      "outputs": [],
       "means": [
         {
           "ref": "item:steamship",
@@ -25585,9 +25334,11 @@
       "depth": 32,
       "prerequisites": 161,
       "unlocks": 0,
-      "mode": "hand",
+      "mode": "world",
       "host": null,
-      "ticks": 680
+      "builds": "submarine_telegraph_cable",
+      "worldHint": "Built, not made: raise cable laid on the bed under water. Set a cornerstone against it and give it the use 'submarine_telegraph_cable' (/building use); the survey says what it still lacks. Built of copper wire, rubber, steel wire rope, bitumen.",
+      "ticks": 60
     },
     {
       "id": "P-345",
@@ -25645,40 +25396,8 @@
       "id": "P-346",
       "name": "Steel-frame construction",
       "type": "practical",
-      "inputs": [
-        {
-          "ref": "item:steel_plate",
-          "name": "Steel plate",
-          "count": 1
-        },
-        {
-          "ref": "item:reinforced_concrete",
-          "name": "Reinforced concrete",
-          "count": 1
-        },
-        {
-          "ref": "item:glass_plate",
-          "name": "Glass plate",
-          "count": 1
-        },
-        {
-          "ref": "item:elevator",
-          "name": "Elevator",
-          "count": 1
-        },
-        {
-          "ref": "item:brick",
-          "name": "Brick",
-          "count": 1
-        }
-      ],
-      "outputs": [
-        {
-          "ref": "item:high_rise_building",
-          "name": "High-rise building",
-          "count": 1
-        }
-      ],
+      "inputs": [],
+      "outputs": [],
       "means": [
         {
           "ref": "station:machine_shop",
@@ -25700,9 +25419,11 @@
       "depth": 32,
       "prerequisites": 156,
       "unlocks": 0,
-      "mode": "hand",
+      "mode": "world",
       "host": null,
-      "ticks": 700
+      "builds": "high_rise_building",
+      "worldHint": "Built, not made: raise a building of enclosed storeys one over another, carried on an iron, steel or reinforced-concrete frame, that stands. Set a cornerstone against it and give it the use 'high_rise_building' (/building use); the survey says what it still lacks. Built of steel plate, reinforced concrete, glass plate, elevator, brick.",
+      "ticks": 60
     },
     {
       "id": "T-99",
@@ -26194,35 +25915,8 @@
       "id": "P-351",
       "name": "Tunnelling",
       "type": "practical",
-      "inputs": [
-        {
-          "ref": "item:dynamite",
-          "name": "Dynamite",
-          "count": 1
-        },
-        {
-          "ref": "item:timber",
-          "name": "Timber",
-          "count": 1
-        },
-        {
-          "ref": "item:reinforced_concrete",
-          "name": "Reinforced concrete",
-          "count": 1
-        },
-        {
-          "ref": "item:steel_plate",
-          "name": "Steel plate",
-          "count": 1
-        }
-      ],
-      "outputs": [
-        {
-          "ref": "item:tunnel",
-          "name": "Tunnel",
-          "count": 1
-        }
-      ],
+      "inputs": [],
+      "outputs": [],
       "means": [
         {
           "ref": "item:pneumatic_drill",
@@ -26245,9 +25939,11 @@
       "depth": 33,
       "prerequisites": 168,
       "unlocks": 0,
-      "mode": "hand",
+      "mode": "world",
       "host": null,
-      "ticks": 350
+      "builds": "tunnel",
+      "worldHint": "Built, not made: raise a bore a person can walk, driven under the ground and lined overhead. Set a cornerstone against it and give it the use 'tunnel' (/building use); the survey says what it still lacks. Built of dynamite, timber, reinforced concrete, steel plate.",
+      "ticks": 60
     },
     {
       "id": "P-172",
@@ -28418,40 +28114,8 @@
       "id": "P-370",
       "name": "Waterworks building",
       "type": "practical",
-      "inputs": [
-        {
-          "ref": "tag:sand",
-          "name": "Sand",
-          "count": 1
-        },
-        {
-          "ref": "item:chlorine",
-          "name": "Chlorine",
-          "count": 1
-        },
-        {
-          "ref": "item:reinforced_concrete",
-          "name": "Reinforced concrete",
-          "count": 1
-        },
-        {
-          "ref": "item:steel_pipe",
-          "name": "Steel pipe",
-          "count": 1
-        },
-        {
-          "ref": "item:electric_motor",
-          "name": "Electric motor",
-          "count": 1
-        }
-      ],
-      "outputs": [
-        {
-          "ref": "item:clean_water_supply",
-          "name": "Clean water supply",
-          "count": 1
-        }
-      ],
+      "inputs": [],
+      "outputs": [],
       "means": [
         {
           "ref": "station:machine_shop",
@@ -28474,9 +28138,11 @@
       "depth": 37,
       "prerequisites": 176,
       "unlocks": 0,
-      "mode": "hand",
+      "mode": "world",
       "host": null,
-      "ticks": 700
+      "builds": "clean_water_supply",
+      "worldHint": "Built, not made: raise a filter bed of water standing over sand, and a covered tank of the filtered water. Set a cornerstone against it and give it the use 'clean_water_supply' (/building use); the survey says what it still lacks. Built of sand, chlorine, reinforced concrete, steel pipe, electric motor.",
+      "ticks": 60
     },
     {
       "id": "P-371",
@@ -29456,7 +29122,7 @@
           "name": "Relay"
         },
         {
-          "ref": "item:telegraph_line",
+          "ref": "work:telegraph_line",
           "name": "Telegraph line"
         }
       ],
@@ -31503,7 +31169,7 @@
       "outputs": [],
       "means": [
         {
-          "ref": "item:telegraph_line",
+          "ref": "work:telegraph_line",
           "name": "Telegraph line"
         },
         {
@@ -35803,7 +35469,7 @@
           "name": "Minicomputer"
         },
         {
-          "ref": "item:telegraph_line",
+          "ref": "work:telegraph_line",
           "name": "Telegraph line"
         }
       ],
@@ -37148,60 +36814,8 @@
       "id": "P-267",
       "name": "Data center building",
       "type": "practical",
-      "inputs": [
-        {
-          "ref": "item:server",
-          "name": "Server",
-          "count": 1
-        },
-        {
-          "ref": "item:fibre_optic_link",
-          "name": "Fibre-optic link",
-          "count": 1
-        },
-        {
-          "ref": "item:refrigeration_unit",
-          "name": "Refrigeration unit",
-          "count": 1
-        },
-        {
-          "ref": "item:lead_acid_battery",
-          "name": "Lead-acid battery",
-          "count": 1
-        },
-        {
-          "ref": "item:diesel_generator",
-          "name": "Diesel generator",
-          "count": 1
-        },
-        {
-          "ref": "item:reinforced_concrete",
-          "name": "Reinforced concrete",
-          "count": 1
-        },
-        {
-          "ref": "item:transformer",
-          "name": "Transformer",
-          "count": 1
-        },
-        {
-          "ref": "item:network_cable",
-          "name": "Network cable",
-          "count": 1
-        },
-        {
-          "ref": "item:steel_plate",
-          "name": "Steel plate",
-          "count": 1
-        }
-      ],
-      "outputs": [
-        {
-          "ref": "item:data_center",
-          "name": "Data center",
-          "count": 1
-        }
-      ],
+      "inputs": [],
+      "outputs": [],
       "means": [
         {
           "ref": "station:electric_grid",
@@ -37224,9 +36838,11 @@
       "depth": 65,
       "prerequisites": 326,
       "unlocks": 0,
-      "mode": "hand",
+      "mode": "world",
       "host": null,
-      "ticks": 780
+      "builds": "data_center",
+      "worldHint": "Built, not made: raise an enclosed hall with servers standing in it. Set a cornerstone against it and give it the use 'data_center' (/building use); the survey says what it still lacks. Built of server, fibre-optic link, refrigeration unit, lead-acid battery, diesel generator, reinforced concrete, transformer, network cable, steel plate.",
+      "ticks": 60
     }
   ],
   "ores": [
@@ -37791,6 +37407,40 @@
           220,
           224,
           230
+        ]
+      ],
+      "drops": "self"
+    },
+    {
+      "id": "wheel_timber",
+      "name": "Wheel Timber",
+      "hardness": 2.0,
+      "resistance": 3.0,
+      "sound": "wood",
+      "tool": "axe",
+      "texture": [
+        "panel",
+        [
+          150,
+          116,
+          78
+        ]
+      ],
+      "drops": "nothing"
+    },
+    {
+      "id": "asphalt",
+      "name": "Asphalt",
+      "hardness": 1.5,
+      "resistance": 6.0,
+      "sound": "stone",
+      "tool": "pickaxe",
+      "texture": [
+        "concrete",
+        [
+          54,
+          54,
+          58
         ]
       ],
       "drops": "self"

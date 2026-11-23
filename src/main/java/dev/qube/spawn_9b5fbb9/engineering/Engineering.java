@@ -604,7 +604,12 @@ public final class Engineering {
             case PEN -> out.add("fenced=" + a.penArea + "m2 capacity=" + a.capacity);
             case BARRIER -> out.add("water depth=" + a.water.maxDepth() + "m load=" + Math.round(a.water.worst() * 100) + "% storm load="
                     + Math.round(a.waterInStorm.worst() * 100) + "%");
-            default -> { }
+            default -> {
+                if (b.use.work) {
+                    out.add("work: " + b.use.description());
+                    out.add("measure=" + a.capacity);
+                }
+            }
         }
         for (String p : a.problems) {
             out.add("problem: " + p);

@@ -326,6 +326,23 @@ def box(tiers, casing, family, interior="any", open_top=False, chimney=False, fu
 
 FFU = {"block": ns("fan_filter_unit"), "perArea": 16}
 
+
+def room(tiers, casing, family, **kw):
+    """A building: no plan. The fittings go in a room of the builder's own design, judged by its floor, headroom and
+    enclosure. Each tier is the outside size of the box the room would have filled, so (w-2)(d-2) is its floor."""
+    return dict(box(tiers, casing, family, room=True, **kw), shape="room")
+
+
+# What is actually set down for a building: its fittings, never the building itself.
+PLACED = {
+    "Infirmary": "Infirmary fittings", "Hospital": "Hospital fittings", "Chemistry laboratory": "Laboratory fittings",
+    "Microbiology laboratory": "Microbiology laboratory fittings", "Electronics laboratory": "Electronics laboratory fittings",
+    "Cold store": "Cold store plant", "Blood bank": "Blood bank fittings", "Cleanroom": "Cleanroom air handler",
+    "Wafer fab": "Wafer fab line", "Advanced wafer fab": "Advanced wafer fab line", "Shipyard": "Slipway cradle",
+    "Windmill": "Windmill sails", "Dam": "Sluice gate", "Grain field": "Boundary stone", "Livestock herd": "Pen post", "Irrigation canal": "Irrigation sluice",
+    "Shaft mine": "Mine headframe", "Deep mine": "Deep mine headframe", "Electric grid": "Substation",
+}
+
 STATION_SPECS = {
     "Hearth": box([(3, 1, 3)], "stone", "stone", fuel=1, shape="centered",
                   note="A ring of eight stones around the fire pit."),
@@ -347,35 +364,36 @@ STATION_SPECS = {
                      note="A closed beehive oven of brick."),
     "Lathe": box([(3, 1, 1)], "timber_metal", "timber", note="A bed three blocks long."),
     "Screw press": box([(1, 3, 1)], "timber_metal", "timber", note="A frame three blocks tall."),
-    "Shipyard": box([(7, 2, 13)], "timber_stone", "timber", open_top=True, conds=["water_at_back"],
-                    note="A 7 x 13 slipway whose far end runs into open water."),
-    "Infirmary": box([(7, 4, 7)], "building", "timber", room=True),
+    "Shipyard": dict(box([(7, 2, 13)], "timber_stone", "timber", open_top=True, conds=["water_at_back"],
+                         note="A slip is laid, not bought: timber or stone under the keel, running down to open water."), shape="yard"),
+    "Infirmary": room([(7, 4, 7)], "building", "timber"),
     "Lead chamber": box([(5, 5, 7)], "lead", "lead", interior="air", note="A hollow chamber lined entirely with lead sheet."),
-    "Water wheel": box([(5, 5, 1)], "timber", "timber", conds=["flowing_water"], provider="mechanical",
-                       note="A 5 x 5 timber wheel whose bottom dips into flowing water."),
-    "Windmill": box([(3, 7, 3)], "masonry_timber", "stone", interior="air", conds=["wind"], provider="mechanical",
-                    note="A hollow tower whose top stands in open wind."),
+    # Wheels are machines: a hub is set down and the wheel stands about it, as large as its builder makes it (station/Wheel.java).
+    "Water wheel": {"shape": "wheel", "family": "timber", "conditions": ["flowing_water"], "provider": "mechanical",
+                    "note": "Set the hub beside or over the stream so that the lowest floats dip into it."},
+    "Windmill": {"shape": "wheel", "family": "timber", "conditions": ["wind"], "provider": "mechanical",
+                 "note": "Set the hub at the head of a mill of your own building, facing clear air."},
     "Printing press": box([(3, 2, 2)], "timber_metal", "timber"),
     "Boring mill": box([(3, 3, 5)], "heavy", "metal", power="mechanical"),
     "Engine lathe": box([(3, 2, 1)], "heavy", "metal", power="mechanical"),
     "Milling machine": box([(3, 2, 3)], "heavy", "metal", power="mechanical"),
     "Atmospheric engine": box([(3, 6, 5)], "engine_house", "stone", conds=["water_nearby"], fuel=1, provider="mechanical",
                               note="A tall engine house with water for the boiler."),
-    "Chemistry laboratory": box([(7, 4, 7), (11, 5, 11, 2)], "building", "stone", room=True),
+    "Chemistry laboratory": room([(7, 4, 7), (11, 5, 11, 2)], "building", "stone"),
     "Steam engine": box([(3, 4, 5)], "engine_house", "metal", conds=["water_nearby"], fuel=1, provider="mechanical",
                         note="Boiler and engine; burns fuel only while a nearby machine draws power."),
-    "Machine shop": box([(9, 5, 9), (13, 6, 13, 2), (17, 7, 17, 3)], "building", "metal", room=True, power="mechanical",
+    "Machine shop": room([(9, 5, 9), (13, 6, 13, 2), (17, 7, 17, 3)], "building", "metal", power="mechanical",
                         note="A hall of line-shafted machine tools; needs a running engine, wheel or the grid nearby."),
     "Bessemer converter": box([(3, 4, 3)], "refractory_metal", "metal", interior="air", open_top=True,
                               note="Needs no fuel: blowing air through the melt burns out the carbon."),
     "Rolling mill": box([(3, 3, 7)], "heavy", "metal", power="mechanical"),
     "Chemical plant": box([(9, 8, 9), (13, 10, 13, 2)], "industrial", "industrial"),
-    "Hospital": box([(11, 5, 11)], "building", "stone", room=True),
+    "Hospital": room([(11, 5, 11)], "building", "stone"),
     "Oil refinery": box([(5, 16, 5), (7, 22, 7, 2)], "industrial", "industrial", note="A tall fractionating column."),
     "Paper machine": box([(3, 3, 15)], "heavy", "metal", power="mechanical", note="Paper machines are long: 15 blocks."),
     "Air separation plant": box([(5, 12, 5)], "industrial", "industrial", power="grid", note="A tall insulated cold box."),
-    "Microbiology laboratory": box([(7, 4, 7)], "building", "stone", room=True),
-    "Cold store": box([(5, 4, 5)], "building", "concrete", room=True),
+    "Microbiology laboratory": room([(7, 4, 7)], "building", "stone"),
+    "Cold store": room([(5, 4, 5)], "building", "concrete"),
     "Electric arc furnace": box([(5, 5, 5), (7, 6, 7, 3)], "refractory_industrial", "industrial", interior="air",
                                 open_top=True, power="grid"),
     "Power station": box([(11, 8, 11)], "industrial", "industrial"),
@@ -384,13 +402,13 @@ STATION_SPECS = {
     "Siemens reactor": box([(3, 5, 3)], "precision", "precision", interior="air", power="grid"),
     "Ultrapure water system": box([(3, 3, 5)], "precision_industrial", "precision", conds=["water_nearby"], power="grid"),
     "Vacuum evaporator": box([(3, 3, 3)], "precision", "precision", interior="air", power="grid"),
-    "Blood bank": box([(5, 4, 5)], "building", "stone", room=True),
-    "Electronics laboratory": box([(7, 4, 7)], "building", "stone", room=True, power="grid"),
+    "Blood bank": room([(5, 4, 5)], "building", "stone"),
+    "Electronics laboratory": room([(7, 4, 7)], "building", "stone", power="grid"),
     "Zone refiner": box([(1, 1, 5)], "glass_precision", "precision", power="grid", note="A horizontal quartz tube 5 blocks long."),
     "Crystal puller": box([(3, 6, 3)], "precision", "precision", interior="air", power="grid", note="A Czochralski puller ~6 m tall."),
     "Diffusion furnace": box([(3, 3, 7)], "precision", "precision", interior="air", power="grid", note="A long horizontal tube furnace."),
-    "Cleanroom": box([(9, 5, 9), (15, 6, 15, 2), (21, 7, 21, 3)], "cleanroom_room", "cleanroom", room=True, power="grid",
-                     ceiling=FFU, note="Sealed panels, glass and iron doors; one fan filter unit per 16 ceiling blocks."),
+    "Cleanroom": room([(9, 5, 9), (15, 6, 15, 2), (21, 7, 21, 3)], "cleanroom_room", "cleanroom", power="grid",
+                      ceiling=FFU, note="Sealed panels, glass and iron doors, with filtered air coming down from the ceiling."),
     "Mask aligner": box([(3, 3, 3)], "precision", "precision", power="grid"),
     "CMP polisher": box([(3, 2, 3)], "precision", "precision", power="grid"),
     "CVD reactor": box([(3, 3, 5)], "precision", "precision", power="grid"),
@@ -398,11 +416,11 @@ STATION_SPECS = {
     "Plasma etcher": box([(3, 3, 3)], "precision", "precision", power="grid"),
     "CNC machining centre": box([(5, 4, 5)], "heavy_precision", "metal", power="grid"),
     "Wafer stepper": box([(3, 3, 5)], "precision", "precision", power="grid", note="A reduction stepper is about 2.5 x 2.5 x 4 m."),
-    "Wafer fab": box([(15, 7, 15)], "cleanroom_room", "cleanroom", room=True, power="grid", ceiling=FFU,
-                     note="A 15 x 15 cleanroom hall."),
+    "Wafer fab": room([(15, 7, 15)], "cleanroom_room", "cleanroom", power="grid", ceiling=FFU,
+                      note="A cleanroom hall."),
     "DUV scanner": box([(5, 4, 7)], "precision", "precision", power="grid", note="A deep-UV scanner is about 4 x 3 x 6 m plus its laser."),
-    "Advanced wafer fab": box([(25, 9, 25)], "cleanroom_room", "cleanroom", room=True, power="grid", ceiling=FFU,
-                              note="A 25 x 25 cleanroom hall nine blocks high."),
+    "Advanced wafer fab": room([(25, 9, 25)], "cleanroom_room", "cleanroom", power="grid", ceiling=FFU,
+                               note="A great cleanroom hall, seven metres clear under the filters."),
     # infrastructure that something else needs in place
     "Grain field": {"shape": "area", "family": "farm", "area": {"radius": 4, "dy": [-1, 0], "match": "#" + ns("field_soil"), "min": 24},
                     "note": "A boundary stone with at least 24 tilled farmland blocks within 4 blocks of it."},
@@ -425,6 +443,34 @@ STATION_SPECS = {
             "note": "A sluice gate set against the water of a dam of your own design: at least 4 m of still water held back by a wall that would stand (about half as thick as the depth it holds), with 40 square metres of reservoir behind it."},
     "Electric grid": dict(box([(1, 1, 1)], "metal", "industrial"), shape="single", coverage=True,
                           note="A substation: everything within its coverage radius is on the grid."),
+}
+
+# --------------------------------------------------------------------------- works: infrastructure is built, never made
+# A wall, a road, a bridge or an aqueduct is not a thing anyone can hold. Each of these is raised in the world, block by
+# block, to its builder's own design; a cornerstone is set against it and given this use; and it is judged by what
+# stands there (engineering/Works.java). There are no minimum sizes: a work has only to be the thing it claims to be and
+# to obey the mod's physics (it stands, it holds its water, its water flows). There is no item and no recipe: the
+# "inputs" the spreadsheet lists are what it is built of.
+WORKS = {
+    "Fortified wall": "a wall of stone, brick or concrete that cannot be stepped over; how long, high and thick is yours to judge",
+    "Paved road": "a way surfaced with dressed stone or brick, with room to walk over it",
+    "Asphalt road": "a way surfaced with asphalt, with room to walk over it",
+    "Stone bridge": "a masonry deck carried across a gap, with air or water under it, that stands",
+    "Steel bridge": "an iron or steel deck carried across a gap, with air or water under it, that stands",
+    "Suspension bridge": "an iron or steel deck carried across a gap with no pier under it, between two towers that rise above the deck, that stands",
+    "Aqueduct": "a built channel that carries running water clear of the ground: it must fall along its length so that the water flows, and it must stand",
+    "Canal": "a cut of still water between built banks",
+    "Reclaimed farmland": "tilled land lying below the level of water that a sound dyke holds back",
+    "Sewer system": "a covered conduit of brick, stone or concrete, floor, walls and crown, with water in it",
+    "Tunnel": "a bore a person can walk, driven under the ground and lined overhead",
+    "Deep-water port": "a quay wall that stands sound against the water it fronts",
+    "Railway": "rail track laid in one line",
+    "High-rise building": "a building of enclosed storeys one over another, carried on an iron, steel or reinforced-concrete frame, that stands",
+    "Clean water supply": "a filter bed of water standing over sand, and a covered tank of the filtered water",
+    "Telegraph line": "wire run from one place to another, strung clear of the ground",
+    "Telephone network": "wire that runs into an enclosed exchange room",
+    "Submarine telegraph cable": "cable laid on the bed under water",
+    "Data center": "an enclosed hall with servers standing in it",
 }
 
 # --------------------------------------------------------------------------- functions: quantities and modes
@@ -706,6 +752,7 @@ class Model:
         self.lang = {}
         self.name_to_ref = {}  # spreadsheet name -> ref used in inputs (consumed)
         self.name_to_mop = {}  # spreadsheet name -> ref used in means of production
+        self.works = {}        # id -> dict (infrastructure built in the world; no item)
 
 
 M = Model()
@@ -782,6 +829,11 @@ for iname, it in ITEM_BY_NAME.items():
     if iid in M.items:
         err(f"Duplicate item id {iid} ({iname})")
     made_by = [it["Made by"].split()[0]] + [x.split()[0] for x in split(it["Other ways to make it"])]
+    if iname in WORKS:
+        M.works[iid] = {"id": iid, "name": iname, "era": era_num(it["First era"]), "builtBy": made_by[0],
+                        "hint": WORKS[iname], "materials": []}
+        M.name_to_mop[iname] = f"work:{iid}"
+        continue
     entry = {"id": iid, "name": iname, "category": cat, "sheetCategory": it["Category"], "era": era_num(it["First era"]),
              "depth": it["Depth"], "madeBy": made_by, "usedBy": it["Used by (functions)"], "stack": 64,
              "shape": item_shape(iname)}
@@ -816,18 +868,21 @@ for sname, spec in STATION_SPECS.items():
     st.setdefault("coverage", False)
     st.setdefault("access", None)
     st.setdefault("note", None)
-    if st["shape"] in ("area", "shaft", "barrier"):
+    st["placed"] = PLACED.get(sname, sname)
+    if st["shape"] in ("area", "shaft", "barrier", "wheel"):
         st.setdefault("casing", None)
     elif "casing" not in st or (st["casing"] not in CASING_TAGS and st["casing"] not in CASING_UNIONS):
         err(f"Station {sname} has unknown casing {st.get('casing')}")
     M.stations[sid] = st
     M.items[sid]["station"] = True
     M.items[sid]["stack"] = 1
+    M.items[sid]["placed"] = st["placed"]
 
 # every Station/Infrastructure used as means of production must be placeable
 for f in FUNCTIONS:
     for m in split(f[MOP_COL]):
-        if m in ITEM_BY_NAME and ITEM_BY_NAME[m]["Category"] in ("Station", "Infrastructure") and m not in STATION_SPECS:
+        if m in ITEM_BY_NAME and ITEM_BY_NAME[m]["Category"] in ("Station", "Infrastructure") and m not in STATION_SPECS \
+                and m not in WORKS:
             err(f"{f['ID']} needs {m} in place but there is no structure spec for it")
 
 # tool properties: stack sizes and wear
@@ -892,6 +947,10 @@ SIMPLE_BLOCKS = [
      "tool": "pickaxe", "texture": ("panel", (232, 234, 238)), "drops": "self"},
     {"id": "fan_filter_unit", "name": "Fan Filter Unit", "hardness": 3.0, "resistance": 6.0, "sound": "metal",
      "tool": "pickaxe", "texture": ("grid", (220, 224, 230)), "drops": "self"},
+    {"id": "wheel_timber", "name": "Wheel Timber", "hardness": 2.0, "resistance": 3.0, "sound": "wood",
+     "tool": "axe", "texture": ("panel", (150, 116, 78)), "drops": "nothing"},
+    {"id": "asphalt", "name": "Asphalt", "hardness": 1.5, "resistance": 6.0, "sound": "stone",
+     "tool": "pickaxe", "texture": ("concrete", (54, 54, 58)), "drops": "self"},
 ]
 for o in M.ores:
     if o.get("reservoir"):
@@ -930,6 +989,16 @@ for f in FUNCTIONS:
     ins = split(f["Consumed inputs"])
     outs = split(f["Outputs"])
     mops = split(f[MOP_COL])
+    built = [n for n in outs if n in WORKS]
+    if built:
+        if len(outs) != 1:
+            err(f"{fid} raises a work and makes something else as well: {outs}")
+        if any(n in WORKS for n in ins):
+            err(f"{fid} consumes a work")
+        M.works[slug(built[0])]["materials"] = ins
+        ins, outs = [], []
+    elif any(n in WORKS for n in ins):
+        err(f"{fid} consumes a work, which cannot be carried: {ins}")
     for k in qi:
         if k not in ins:
             err(f"QTY {fid}: '{k}' is not an input")
@@ -955,7 +1024,15 @@ for f in FUNCTIONS:
         fn["host"] = None
     else:
         host = next((m for m in mops if m in STATION_SPECS and ITEM_BY_NAME[m]["Category"] == "Station"), None)
-        if fid in WORLD_FUNCTIONS:
+        if built:
+            fn["mode"] = "world"
+            fn["host"] = None
+            fn["builds"] = slug(built[0])
+            w = M.works[fn["builds"]]
+            fn["worldHint"] = ("Built, not made: raise " + w["hint"] + ". Set a cornerstone against it and give it the use '"
+                               + fn["builds"] + "' (/building use); the survey says what it still lacks."
+                               + (" Built of " + ", ".join(n.lower() for n in w["materials"]) + "." if w["materials"] else ""))
+        elif fid in WORLD_FUNCTIONS:
             fn["mode"] = "world"
             fn["host"] = None
             fn["worldHint"] = WORLD_FUNCTIONS[fid]
@@ -986,6 +1063,8 @@ producers = defaultdict(list)
 for fn in M.functions:
     for o in fn["outputs"]:
         producers[o["ref"]].append(fn["id"])
+    if fn.get("builds"):
+        producers["work:" + fn["builds"]].append(fn["id"])
 station_of_item = {f"station:{sid}": f"item:{sid}" for sid in M.stations}
 access_fn = {"shaft_mine": "P-053", "deep_mine": "P-127", "drilling_rig": "P-141"}
 known = set()
@@ -1017,6 +1096,8 @@ while changed:
             known.add(fn["id"])
             for o in fn["outputs"]:
                 have.add(o["ref"])
+            if fn.get("builds"):
+                have.add("work:" + fn["builds"])
             changed = True
 unreachable = [fn["id"] for fn in M.functions if fn["id"] not in known]
 if unreachable:
@@ -1117,6 +1198,7 @@ tree = {
     "resources": list(M.resources.values()),
     "items": list(M.items.values()),
     "stations": list(M.stations.values()),
+    "works": list(M.works.values()),
     "functions": M.functions,
     "ores": M.ores,
     "blocks": M.blocks,
@@ -1134,7 +1216,7 @@ lang = {
 }
 for it in M.items.values():
     key = "block" if it.get("station") else "item"
-    lang[f"{key}.{MODID}.{it['id']}"] = it["name"]
+    lang[f"{key}.{MODID}.{it['id']}"] = it.get("placed", it["name"])
 for b in M.blocks:
     lang[f"block.{MODID}.{b['id']}"] = b["name"]
 lang[f"block.{MODID}.cornerstone"] = "Cornerstone"
@@ -1374,6 +1456,18 @@ MATERIAL_TAGS = {
 for name, values in MATERIAL_TAGS.items():
     tag("block", "physics/material/" + name, values)
 
+# ---- works: what a survey counts as paving, wire, track, a server and a filter bed
+tag("block", "works/paving", ["minecraft:stone_bricks", "minecraft:mossy_stone_bricks", "minecraft:cracked_stone_bricks",
+                              "minecraft:cobblestone", "minecraft:mossy_cobblestone", "minecraft:smooth_stone", "minecraft:bricks",
+                              "minecraft:polished_andesite", "minecraft:polished_diorite", "minecraft:polished_granite",
+                              "minecraft:cut_sandstone", "minecraft:smooth_sandstone", "minecraft:deepslate_bricks",
+                              "minecraft:polished_deepslate", ns("limestone_bricks"), "#minecraft:stone_bricks"])
+tag("block", "works/asphalt", [ns("asphalt")])
+tag("block", "works/wire", [ns("power_cable")])
+tag("block", "works/track", [ns("rail_track"), "#minecraft:rails"])
+tag("block", "works/server", [ns("server")])
+tag("block", "works/filter_sand", ["#minecraft:sand", "minecraft:gravel"])
+
 pick = [ns(b["id"]) for b in M.blocks if b["tool"] == "pickaxe"] + [ns(s) for s, st in M.stations.items()
                                                                   if st["family"] in ("stone", "clay", "metal", "industrial", "precision", "cleanroom", "concrete", "lead")]
 axe = [ns(b["id"]) for b in M.blocks if b["tool"] == "axe"] + [ns(s) for s, st in M.stations.items() if st["family"] in ("timber", "farm")]
@@ -1438,6 +1532,7 @@ shaped("cast_iron_block", ["###", "###", "###"], {"#": ns("pig_iron")}, ns("cast
 shaped("steel_casing", ["PMP", "M M", "PMP"], {"P": ns("steel_plate"), "M": ns("mild_steel")}, ns("steel_casing"), 4)
 shaped("stainless_casing", ["SPS", "P P", "SPS"], {"S": ns("stainless_steel"), "P": ns("steel_plate")}, ns("stainless_casing"), 4)
 shapeless("reinforced_concrete_block", [ns("reinforced_concrete")], ns("reinforced_concrete_block"), 2)
+shapeless("asphalt", [ns("bitumen"), "#" + ns("resource/stone"), "#" + ns("resource/sand")], ns("asphalt"), 4)
 shaped("lead_lining", ["##", "##"], {"#": ns("lead")}, ns("lead_lining"), 2)
 shaped("cleanroom_panel", ["SPS", "PGP", "SPS"], {"S": ns("stainless_steel"), "P": ns("thermoplastic"), "G": ns("glass_plate")},
        ns("cleanroom_panel"), 8)

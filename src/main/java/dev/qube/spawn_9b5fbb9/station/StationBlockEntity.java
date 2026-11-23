@@ -114,6 +114,15 @@ public class StationBlockEntity extends BlockEntity implements WorldlyContainer,
 
     private StructureValidator.Formation formation;
     private int validateIn;
+    /** For a wheel: which of its diameters it stands at, how broad it is, and what the last survey found it gives. */
+    private int wheelSize;
+    private int wheelBreadth = 1;
+    private double wheelKw;
+    private String wheelDetail = "";
+    /** False until the wheel has first been raised about its hub, however the hub came to be there. */
+    private boolean wheelRaised;
+    private long loadTick = -1;
+    private double loadKw;
     private boolean waterSupply;
     private List<String> lastMissing = List.of();
     private String note = "";
@@ -281,7 +290,23 @@ public class StationBlockEntity extends BlockEntity implements WorldlyContainer,
     private void revalidate(ServerLevel level, BlockPos pos, BlockState state, TechTree.StationDef def) {
         Direction facing = state.hasProperty(StationBlock.FACING) ? state.getValue(StationBlock.FACING) : Direction.NORTH;
         StationIndex.add(level, stationId, pos); // idempotent; covers the tick before onLoad() runs
-        StructureValidator.Formation f = StructureValidator.validate(level, pos, facing, def);
+        StructureValidator.Formation f;
+        if ("wheel".equals(def.shape())) {
+            if (!wheelRaised) {
+                // Set down by a hand, a command or a builder's plan, the hub brings its wheel with it where there is room.
+                wheelRaised = true;
+                if (Wheel.blocked(level, pos, facing, def, wheelDiameter(), wheelBreadth) == null) {
+                    Wheel.raise(level, pos, facing, wheelDiameter(), wheelBreadth);
+                }
+                setChanged();
+            }
+            Wheel.Survey survey = Wheel.survey(level, pos, facing, def, wheelDiameter(), wheelBreadth);
+            f = survey.formation();
+            wheelKw = survey.kilowatts();
+            wheelDetail = survey.detail();
+        } else {
+            f = StructureValidator.validate(level, pos, facing, def);
+        }
         boolean was = formation.formed();
         formation = f;
         waterSupply = f.formed() && Environment.waterSourceWithin(level, f.bounds().inflate(2));
@@ -354,6 +379,152 @@ public class StationBlockEntity extends BlockEntity implements WorldlyContainer,
             return 300;
         }
         return 100;
+    }
+
+    // ------------------------------------------------------------------ wheels
+
+    public boolean isWheel() {
+        TechTree.StationDef def = def();
+        return def != null && "wheel".equals(def.shape());
+    }
+
+    public int wheelDiameter() {
+        int[] made = Wheel.diameters(def());
+        return made[Math.min(wheelSize, made.length - 1)];
+    }
+
+    public int wheelBreadth() {
+        return wheelBreadth;
+    }
+
+    private Direction wheelFacing() {
+        BlockState state = getBlockState();
+        return state.hasProperty(StationBlock.FACING) ? state.getValue(StationBlock.FACING) : Direction.NORTH;
+    }
+
+    /** Raises the wheel as it should stand (when the hub is set down, or to mend it). Says why not, or null. */
+    public @Nullable String raiseWheel() {
+        if (!(level instanceof ServerLevel sl) || !isWheel()) {
+            return null;
+        }
+        String why = Wheel.blocked(sl, worldPosition, wheelFacing(), def(), wheelDiameter(), wheelBreadth);
+        if (why == null) {
+            Wheel.raise(sl, worldPosition, wheelFacing(), wheelDiameter(), wheelBreadth);
+        }
+        wheelRaised = true;
+        revalidateNow();
+        return why;
+    }
+
+    /** Timber the wheel holds beyond what a hub is made with. */
+    public int wheelTimber() {
+        return isWheel() ? Wheel.timber(wheelDiameter(), wheelBreadth) - Wheel.timber(Wheel.diameters(def())[0], 1) : 0;
+    }
+
+    /**
+     * Rebuilds the wheel at another size. Says why not, or null when it is done; nothing changes if it cannot be.
+     *
+     * @return the timber the change takes (negative: gives back) in {@code cost[0]} when done
+     */
+    public @Nullable String resizeWheel(int size, int breadth, int[] cost) {
+        if (!(level instanceof ServerLevel sl) || !isWheel()) {
+            return "not a wheel";
+        }
+        int[] made = Wheel.diameters(def());
+        if (size < 0 || breadth < 1) {
+            return "The wheel is as small as one is made";
+        }
+        if (size >= made.length) {
+            return "The wheel is as large as one is made: " + made[made.length - 1] + " m";
+        }
+        if (breadth > Wheel.mostBreadth(def())) {
+            return Wheel.sails(def()) ? "Sails are not made broader" : "The wheel is as broad as one is made: " + Wheel.MOST_BREADTH + " m";
+        }
+        int before = Wheel.timber(wheelDiameter(), wheelBreadth);
+        Direction facing = wheelFacing();
+        String why = Wheel.blocked(sl, worldPosition, facing, def(), made[size], breadth);
+        if (why != null) {
+            return why;
+        }
+        Wheel.strike(sl, worldPosition, facing, wheelDiameter(), wheelBreadth);
+        wheelSize = size;
+        wheelBreadth = breadth;
+        Wheel.raise(sl, worldPosition, facing, wheelDiameter(), wheelBreadth);
+        cost[0] = Wheel.timber(wheelDiameter(), wheelBreadth) - before;
+        setChanged();
+        revalidateNow();
+        return null;
+    }
+
+    public int wheelSize() {
+        return wheelSize;
+    }
+
+    /** One line on the wheel for whoever has just changed it. */
+    public String wheelLine() {
+        return isFormed() ? wheelDetail : formation.problem();
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (level instanceof ServerLevel sl && isWheel()) {
+            int timber = wheelTimber();
+            int iron = wheelBreadth - 1;
+            Direction facing = state.hasProperty(StationBlock.FACING) ? state.getValue(StationBlock.FACING) : Direction.NORTH;
+            Wheel.strike(sl, pos, facing, wheelDiameter(), wheelBreadth);
+            while (timber > 0) {
+                ItemStack back = ModContent.stack("timber");
+                back.setCount(Math.min(64, timber));
+                timber -= back.getCount();
+                Block.popResource(sl, pos, back);
+            }
+            if (iron > 0) {
+                ItemStack back = ModContent.stack("wrought_iron");
+                back.setCount(iron);
+                Block.popResource(sl, pos, back);
+            }
+        }
+    }
+
+    /** What this provider can carry, in kilowatts: what its water or wind gives a wheel, or what an engine is built for. */
+    public double powerKw() {
+        TechTree.StationDef def = def();
+        if (def == null || def.provider() == null || !isFormed()) {
+            return 0;
+        }
+        if (isWheel()) {
+            return wheelKw;
+        }
+        return switch (stationId) {
+            case "atmospheric_engine" -> 4;
+            case "steam_engine" -> 15;
+            default -> 1e9;
+        };
+    }
+
+    /**
+     * Asks this provider to carry so many kilowatts more this tick. A wheel or an engine drives only what it has the
+     * power for: what is already drawn this tick counts against it.
+     *
+     * @param draw true only while work is being done (an engine then burns fuel for it)
+     */
+    public boolean providePower(double kilowatts, boolean draw) {
+        if (level == null) {
+            return false;
+        }
+        long now = level.getGameTime();
+        if (now != loadTick) {
+            loadTick = now;
+            loadKw = 0;
+        }
+        if (loadKw + kilowatts > powerKw() + 1e-6 || !(draw ? drawPower(40) : canProvidePower())) {
+            return false;
+        }
+        if (draw) {
+            loadKw += kilowatts;
+        }
+        return true;
     }
 
     /** Whether this provider could deliver power right now, without lighting any fuel. */
@@ -430,7 +601,7 @@ public class StationBlockEntity extends BlockEntity implements WorldlyContainer,
                 rigPowered = false;
             } else {
                 dry = false;
-                rigPowered = !"mechanical".equals(def.power()) || Requirements.mechanicalPower(level, bounds(), true);
+                rigPowered = !"mechanical".equals(def.power()) || Requirements.mechanicalPower(level, bounds(), true, Requirements.demand(def));
                 if (!rigPowered) {
                     note = "Idle: needs a running engine, water wheel or windmill within " + Config.integer(Config.PRESENCE_RADIUS)
                             + " blocks, or the grid";
@@ -658,9 +829,13 @@ public class StationBlockEntity extends BlockEntity implements WorldlyContainer,
             lines.add("§cIncomplete: " + formation.problem());
         } else {
             TechTree.Tier t = def.tiers().get(Math.max(0, formation.tier()));
-            String size = "single".equals(def.shape()) || "area".equals(def.shape()) || "shaft".equals(def.shape()) || "barrier".equals(def.shape()) ? ""
+            String size = "single".equals(def.shape()) || "area".equals(def.shape()) || "shaft".equals(def.shape()) || "barrier".equals(def.shape())
+                    || "room".equals(def.shape()) || "yard".equals(def.shape()) ? ""
                     : " (" + t.w() + "x" + t.h() + "x" + t.d() + ")";
             lines.add("§aComplete" + size + (formation.batch() > 1 ? ", runs " + formation.batch() + " batches at once" : ""));
+            if (isWheel()) {
+                lines.add(wheelDetail);
+            }
         }
         if (!note.isEmpty()) {
             lines.add(note);
@@ -765,6 +940,9 @@ public class StationBlockEntity extends BlockEntity implements WorldlyContainer,
         burnTotal = input.getIntOr("burn_total", 0);
         burnTier = input.getIntOr("burn_tier", 0);
         producerTimer = input.getIntOr("producer_timer", 0);
+        wheelSize = Math.max(0, input.getIntOr("wheel_size", 0));
+        wheelBreadth = Math.max(1, input.getIntOr("wheel_breadth", 1));
+        wheelRaised = input.getBooleanOr("wheel_raised", false);
         if (running && maxProgress <= 0) {
             running = false;
             progress = 0;
@@ -785,6 +963,9 @@ public class StationBlockEntity extends BlockEntity implements WorldlyContainer,
         output.putInt("burn_total", burnTotal);
         output.putInt("burn_tier", burnTier);
         output.putInt("producer_timer", producerTimer);
+        output.putInt("wheel_size", wheelSize);
+        output.putInt("wheel_breadth", wheelBreadth);
+        output.putBoolean("wheel_raised", wheelRaised);
     }
 
     // ------------------------------------------------------------------ container

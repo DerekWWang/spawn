@@ -128,8 +128,8 @@ public final class Hydro {
     public static Output turbine(ServerLevel level,BlockPos core){return cached(level,core,"turbine",()->surveyTurbine(level,core));}
     private static Output surveyTurbine(ServerLevel level,BlockPos core){
         BlockState state=level.getBlockState(core);
-        if(!(state.getBlock() instanceof MachineBlock machine)||!machine.whole(level,core,state))return Output.fault("the water turbine is not whole: it needs its full space, "+(state.getBlock() instanceof MachineBlock m?m.size().text():"clear"));
-        var cells=new HashSet<>(machine.cells(core,state.getValue(MachineBlock.FACING)));int foot=core.getY();
+        if(!(state.getBlock() instanceof MachineBlock machine)||!machine.whole(level,core,state))return Output.fault("the water turbine is not whole: it needs its full space, "+(state.getBlock() instanceof MachineBlock m?m.size(state).text():"clear"));
+        var cells=new HashSet<>(machine.cells(core,state));int foot=core.getY();
         var intake=new HashSet<BlockPos>();
         for(BlockPos cell:cells)for(Direction direction:Direction.values()){if(direction==Direction.DOWN)continue;BlockPos next=cell.relative(direction);if(!cells.contains(next)&&still(level,next))intake.add(next);}
         if(intake.isEmpty())return Output.fault("the water turbine has no headwater: the still water of a reservoir must stand against it");
@@ -159,11 +159,16 @@ public final class Hydro {
             BlockPos next=at.relative(direction);if(reservoir.water().contains(next))continue;BlockState other=level.getBlockState(next);
             if(other.is(block)){BlockPos its=machine.corePos(next,other);if(machine.whole(level,its,level.getBlockState(its)))sharing.add(its);}
         }
-        int runners=Math.max(1,sharing.size());
-        double supply=flow(reservoir),each=Math.min(RUNNER_FLOW,supply/runners),kilowatts=9.81*each*head*EFFICIENCY;
+        // A bigger runner passes more water, as the square of its size, and takes that share of what the reservoir gives.
+        int runners=Math.max(1,sharing.size());double passes=runnerFlow(machine,state),all=0;
+        for(BlockPos its:sharing)all+=runnerFlow(machine,level.getBlockState(its));
+        double supply=flow(reservoir),each=Math.min(passes,supply*passes/Math.max(passes,all)),kilowatts=9.81*each*head*EFFICIENCY;
         return new Output(kilowatts,null,String.format(java.util.Locale.ROOT,"head %d m, %.2f m3/s of %.2f from %d m2 of reservoir%s: %.0f kW",head,each,supply,reservoir.area(),reservoir.river()?" on a river":"",kilowatts));
     }
 
+    /** The most water a runner of this size passes, in cubic metres a second: two for the two-metre runner, and as the
+     *  square of its size beyond that. */
+    public static double runnerFlow(MachineBlock machine,BlockState state){double across=machine.size(state).w()/2d;return RUNNER_FLOW*across*across;}
     /** How hard it blows at a height, in metres a second: a breeze in fair weather that freshens and drops through the
      *  day, half a gale in rain and a gale in a storm, and stronger the higher above the ground. */
     public static double wind(ServerLevel level,BlockPos at,int height){
@@ -176,13 +181,13 @@ public final class Hydro {
     public static Output rotor(ServerLevel level,BlockPos hub){return cached(level,hub,"rotor",()->surveyRotor(level,hub));}
     private static Output surveyRotor(ServerLevel level,BlockPos hub){
         BlockState state=level.getBlockState(hub);
-        if(!(state.getBlock() instanceof MachineBlock machine)||!machine.whole(level,hub,state))return Output.fault("the wind rotor is not whole: its disc needs clear air "+(state.getBlock() instanceof MachineBlock m?m.size().text():""));
+        if(!(state.getBlock() instanceof MachineBlock machine)||!machine.whole(level,hub,state))return Output.fault("the wind rotor is not whole: its disc needs clear air "+(state.getBlock() instanceof MachineBlock m?m.size(state).text():""));
         Direction facing=state.getValue(MachineBlock.FACING),across=facing.getClockWise();
         int ground=level.getMinY();
         for(Direction direction:Direction.Plane.HORIZONTAL){BlockPos out=hub.relative(direction,8);if(level.hasChunkAt(out))ground=Math.max(ground,level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,out.getX(),out.getZ()));}
-        int height=hub.getY()-ground;
-        if(height<LEAST_HUB)return Output.fault("the wind rotor's hub is only "+height+" m above the ground around it: raise the tower until it is at least "+LEAST_HUB);
-        int half=machine.size().w()/2,blocked=0;
+        int height=hub.getY()-ground,half=machine.size(state).w()/2,least=LEAST_HUB+half-4;
+        if(height<least)return Output.fault("the wind rotor's hub is only "+height+" m above the ground around it: raise the tower until it is at least "+least);
+        int blocked=0;
         for(int z=-4;z<=4;z++){
             if(z==0)continue;
             for(int x=-half;x<=half;x++)for(int y=-half;y<=half;y++){
@@ -193,7 +198,9 @@ public final class Hydro {
             }
         }
         if(blocked>0)return Output.fault("the wind rotor stands in dead air: "+blocked+" blocks within four of its disc, before or behind, break the wind (only the tower behind the hub may stand there)");
-        double speed=wind(level,hub,height),kilowatts=Math.min(WIND_RATED,.5*1.225*SWEPT*speed*speed*speed*POWER_COEFFICIENT/1000);
-        return new Output(kilowatts,null,String.format(java.util.Locale.ROOT,"hub %d m up, wind %.1f m/s: %.1f kW",height,speed,kilowatts));
+        // What a rotor takes from the wind goes with the area it sweeps, and so does what its gear is rated to carry.
+        double wide=machine.size(state).w(),swept=Math.PI*wide*wide/4,speed=wind(level,hub,height);
+        double kilowatts=Math.min(WIND_RATED*swept/SWEPT,.5*1.225*swept*speed*speed*speed*POWER_COEFFICIENT/1000);
+        return new Output(kilowatts,null,String.format(java.util.Locale.ROOT,"%.0f m rotor, hub %d m up, wind %.1f m/s: %.1f kW",wide,height,speed,kilowatts));
     }
 }

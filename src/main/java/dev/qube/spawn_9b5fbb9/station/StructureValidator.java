@@ -40,9 +40,42 @@ public final class StructureValidator {
 
     /** Result of a check. bounds always covers the blocks that were (or would be) part of the structure. */
     public record Formation(boolean formed, int tier, int batch, AABB bounds, @Nullable AABB interior, String problem,
-                            BlockPos topCenter) {
+                            BlockPos topCenter, it.unimi.dsi.fastutil.longs.@Nullable LongSet room) {
+        public Formation(boolean formed, int tier, int batch, AABB bounds, @Nullable AABB interior, String problem, BlockPos topCenter) {
+            this(formed, tier, batch, bounds, interior, problem, topCenter, null);
+        }
+
         public static Formation unchecked(BlockPos pos) {
             return new Formation(false, -1, 0, new AABB(pos), null, "Not checked yet", pos);
+        }
+
+        /**
+         * True if the thing stands inside this room. A room of the builder's own design need not be a box, so being
+         * within its outline is not enough: some of the room's air must touch the thing.
+         */
+        public boolean holds(AABB thing) {
+            if (interior == null) {
+                return false;
+            }
+            double e = 1e-6;
+            AABB outer = room == null ? interior : interior.inflate(1);
+            if (thing.minX < outer.minX - e || thing.minY < outer.minY - e || thing.minZ < outer.minZ - e || thing.maxX > outer.maxX + e
+                    || thing.maxY > outer.maxY + e || thing.maxZ > outer.maxZ + e) {
+                return false;
+            }
+            if (room == null) {
+                return true;
+            }
+            for (int x = (int) Math.floor(thing.minX) - 1; x <= (int) Math.ceil(thing.maxX); x++) {
+                for (int y = (int) Math.floor(thing.minY) - 1; y <= (int) Math.ceil(thing.maxY); y++) {
+                    for (int z = (int) Math.floor(thing.minZ) - 1; z <= (int) Math.ceil(thing.maxZ); z++) {
+                        if (room.contains(BlockPos.asLong(x, y, z))) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
         }
     }
 
@@ -56,8 +89,256 @@ public final class StructureValidator {
             case "area" -> area(level, origin, def);
             case "shaft" -> shaft(level, origin, def);
             case "barrier" -> barrier(level, origin);
+            case "room" -> room(level, origin, def);
+            case "yard" -> yard(level, origin, def);
             default -> boxes(level, origin, facing, def);
         };
+    }
+
+    // ------------------------------------------------------------------ rooms and yards: buildings of the builder's own design
+
+    /** The most air a room may hold, and how far it may run from its fittings, before the survey gives up. */
+    private static final int ROOM_CELLS = 16000;
+    private static final int ROOM_REACH = 40;
+    private static final TagKey<Block> TERRAIN = TagKey.create(Registries.BLOCK, id("physics/terrain"));
+
+    /** Air a person could stand in. A door is part of the wall whether it stands open or shut. */
+    private static boolean roomAir(Level level, BlockPos pos, BlockState state) {
+        if (state.isAir()) {
+            return true;
+        }
+        if (state.is(BlockTags.DOORS) || state.is(BlockTags.TRAPDOORS) || !state.getFluidState().isEmpty()) {
+            return false;
+        }
+        return state.getCollisionShape(level, pos).isEmpty();
+    }
+
+    /** Floor area a tier asks for, and the headroom over it: what the old box of that size held inside its shell. */
+    public static int roomArea(TechTree.Tier t) {
+        return Math.max(1, (t.w() - 2) * (t.d() - 2));
+    }
+
+    public static int roomHeadroom(TechTree.Tier t) {
+        return Math.max(2, t.h() - 2);
+    }
+
+    /**
+     * A building has no plan. Its fittings are set down in (or in the wall of) a room of the builder's own design, of
+     * any shape, and the room is judged for what a building must be: closed in on every side and overhead, with a
+     * door, on a built floor, with enough floor under enough headroom. A cleanroom is judged for what it is besides:
+     * every surface of it cleanable, and filtered air coming down from the ceiling.
+     */
+    private static Formation room(Level level, BlockPos origin, TechTree.StationDef def) {
+        AABB none = new AABB(origin).inflate(4);
+        // Fittings set in a wall have the room on one hand and the street on the other: each open space beside them is
+        // tried, and the room is the one that is closed in. If none is, the survey speaks of the one it saw most of.
+        it.unimi.dsi.fastutil.longs.LongOpenHashSet tried = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        Formation worst = null;
+        int most = -1;
+        for (BlockPos p : BlockPos.betweenClosed(origin.offset(-1, -1, -1), origin.offset(1, 1, 1))) {
+            if (!level.isLoaded(p) || tried.contains(p.asLong()) || !roomAir(level, p, level.getBlockState(p))) {
+                continue;
+            }
+            int[] seen = new int[1];
+            Formation f = roomFrom(level, origin, def, p.immutable(), tried, seen);
+            if (f.formed()) {
+                return f;
+            }
+            // A fault found in a closed room (no door, too small) says more than "the street is open to the sky".
+            int weight = seen[0] + (f.problem().contains("open to the sky") || f.problem().contains("not closed in") ? 0 : 1_000_000);
+            if (weight > most) {
+                most = weight;
+                worst = f;
+            }
+        }
+        return worst != null ? worst
+                : new Formation(false, -1, 0, none, null, "the fittings must stand in a room, or in its wall: there is no open space beside them", origin);
+    }
+
+    private static Formation roomFrom(Level level, BlockPos origin, TechTree.StationDef def, BlockPos seed,
+                                      it.unimi.dsi.fastutil.longs.LongOpenHashSet tried, int[] seen) {
+        AABB none = new AABB(origin).inflate(4);
+        it.unimi.dsi.fastutil.longs.LongOpenHashSet cells = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>();
+        cells.add(seed.asLong());
+        queue.add(seed);
+        boolean strict = "cleanroom".equals(def.family());
+        TagKey<Block> casing = casingTag(def.casing());
+        TagKey<Block> precision = casingTag("precision");
+        TagKey<Block> metal = casingTag("metal");
+        Block ceilingBlock = def.ceiling() == null ? null
+                : BuiltInRegistries.BLOCK.getOptional(Identifier.parse(def.ceiling().block())).orElse(null);
+        int minX = origin.getX(), minY = origin.getY(), minZ = origin.getZ(), maxX = minX, maxY = minY, maxZ = minZ;
+        int doors = 0;
+        int filters = 0;
+        String wall = null;
+        it.unimi.dsi.fastutil.longs.LongOpenHashSet counted = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        while (!queue.isEmpty()) {
+            BlockPos p = queue.poll();
+            tried.add(p.asLong());
+            seen[0]++;
+            // Read from the height of the land, not from the light: light takes a moment to catch up with a new roof.
+            if (p.getY() >= level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, p.getX(), p.getZ())) {
+                return new Formation(false, -1, 0, none, null, "the room is open to the sky at " + p.getX() + " " + p.getY() + " " + p.getZ()
+                        + ": a building is closed in on every side and overhead", origin);
+            }
+            if (cells.size() > ROOM_CELLS || Math.abs(p.getX() - origin.getX()) > ROOM_REACH || Math.abs(p.getY() - origin.getY()) > ROOM_REACH
+                    || Math.abs(p.getZ() - origin.getZ()) > ROOM_REACH) {
+                return new Formation(false, -1, 0, none, null, "the room is not closed in: its air runs on past " + p.getX() + " " + p.getY() + " "
+                        + p.getZ() + " (close the gap in the walls, or the way into a cave or passage)", origin);
+            }
+            minX = Math.min(minX, p.getX());
+            minY = Math.min(minY, p.getY());
+            minZ = Math.min(minZ, p.getZ());
+            maxX = Math.max(maxX, p.getX());
+            maxY = Math.max(maxY, p.getY());
+            maxZ = Math.max(maxZ, p.getZ());
+            for (Direction d : Direction.values()) {
+                m.setWithOffset(p, d);
+                if (!level.isLoaded(m)) {
+                    return new Formation(false, -1, 0, none, null, "Part of the room is in an unloaded chunk", origin);
+                }
+                BlockState state = level.getBlockState(m);
+                if (roomAir(level, m, state)) {
+                    if (cells.add(m.asLong())) {
+                        queue.add(m.immutable());
+                    }
+                    continue;
+                }
+                if (m.equals(origin) || !counted.add(m.asLong())) {
+                    continue;
+                }
+                if (state.is(BlockTags.DOORS) || state.is(BlockTags.TRAPDOORS)) {
+                    doors++;
+                }
+                if (ceilingBlock != null && d == Direction.UP && state.is(ceilingBlock)) {
+                    filters++;
+                }
+                if (wall != null) {
+                    continue;
+                }
+                String at = " at " + m.getX() + " " + m.getY() + " " + m.getZ();
+                if (!state.getFluidState().isEmpty()) {
+                    wall = "the room is open to " + state.getBlock().getName().getString().toLowerCase(java.util.Locale.ROOT) + at;
+                } else if (state.is(TERRAIN)) {
+                    wall = "the room is closed in by bare ground (" + state.getBlock().getName().getString() + at
+                            + "): floor, walls and roof must all be built";
+                } else if (strict && !(state.is(casing) || state.is(precision) || state.is(metal) || state.hasBlockEntity()
+                        || state.getBlock() instanceof StationBlock || state.getBlock() instanceof dev.qube.spawn_9b5fbb9.industry.MachineBlock)) {
+                    wall = "every surface of a cleanroom must be cleanable (" + casingName(def.casing()) + "), but there is "
+                            + state.getBlock().getName().getString() + at;
+                }
+            }
+        }
+        AABB interior = new AABB(minX, minY, minZ, maxX + 1, maxY + 1, maxZ + 1);
+        AABB bounds = interior.inflate(1);
+        if (wall != null) {
+            return new Formation(false, -1, 0, bounds, null, wall, origin);
+        }
+        if (doors < 1) {
+            return new Formation(false, -1, 0, bounds, null, "the room has no door: a building needs a way in that shuts", origin);
+        }
+        // Floor that counts is floor a person can stand and work on: so much clear height over it.
+        int best = -1;
+        int floorAtLeast = 0;
+        String lacking = "";
+        for (int t = 0; t < def.tiers().size(); t++) {
+            TechTree.Tier tier = def.tiers().get(t);
+            int headroom = roomHeadroom(tier);
+            int floor = 0;
+            for (long cell : cells) {
+                if (cells.contains(BlockPos.offset(cell, 0, -1, 0))) {
+                    continue;
+                }
+                boolean clear = true;
+                for (int up = 1; up < headroom && clear; up++) {
+                    clear = cells.contains(BlockPos.offset(cell, 0, up, 0));
+                }
+                if (clear) {
+                    floor++;
+                }
+            }
+            if (floor >= roomArea(tier)) {
+                best = t;
+                floorAtLeast = floor;
+            } else if (best < 0 && lacking.isEmpty()) {
+                lacking = "the room has " + floor + " square metres of floor with " + headroom + " m of headroom; this needs " + roomArea(tier);
+            }
+        }
+        if (best < 0) {
+            return new Formation(false, -1, 0, bounds, null, lacking, origin);
+        }
+        if (def.ceiling() != null) {
+            int needed = Math.max(1, (int) Math.ceil(floorAtLeast / (double) def.ceiling().perArea()));
+            if (filters < needed) {
+                return new Formation(false, best, 0, bounds, null, "the ceiling needs at least " + needed + " fan filter units for " + floorAtLeast
+                        + " square metres of floor, one to every " + def.ceiling().perArea() + " (has " + filters + ")", origin);
+            }
+        }
+        for (String cond : def.conditions()) {
+            if ("water_nearby".equals(cond) && !Environment.waterSourceWithin(level, bounds.inflate(2))) {
+                return new Formation(false, best, 0, bounds, null, "needs a water source within 2 blocks", origin);
+            }
+        }
+        return new Formation(true, best, def.tiers().get(best).batch(), bounds, interior, "",
+                new BlockPos((minX + maxX) / 2, maxY, (minZ + maxZ) / 2), cells);
+    }
+
+    /**
+     * A yard is open ground made fit to build on: a floor of the builder's own laying around its cradle, level and clear
+     * overhead, and (for a slipway) running down to the water somewhere along its edge.
+     */
+    private static Formation yard(Level level, BlockPos origin, TechTree.StationDef def) {
+        TagKey<Block> casing = casingTag(def.casing());
+        TechTree.Tier tier = def.tiers().get(0);
+        int want = roomArea(tier);
+        it.unimi.dsi.fastutil.longs.LongOpenHashSet seen = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>();
+        BlockPos start = origin.below();
+        seen.add(start.asLong());
+        queue.add(start);
+        int floor = 0;
+        int wet = 0;
+        int minX = origin.getX(), minZ = origin.getZ(), maxX = minX, maxZ = minZ;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        while (!queue.isEmpty() && floor < 4096) {
+            BlockPos p = queue.poll();
+            if (!level.isLoaded(p) || Math.abs(p.getX() - origin.getX()) > 24 || Math.abs(p.getZ() - origin.getZ()) > 24) {
+                continue;
+            }
+            boolean under = p.equals(start);
+            if (!level.getBlockState(p).is(casing) || !under && !(isOpen(level.getBlockState(p.above())) && isOpen(level.getBlockState(p.above(2))))) {
+                continue;
+            }
+            floor++;
+            minX = Math.min(minX, p.getX());
+            minZ = Math.min(minZ, p.getZ());
+            maxX = Math.max(maxX, p.getX());
+            maxZ = Math.max(maxZ, p.getZ());
+            boolean water = false;
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                m.setWithOffset(p, d);
+                if (level.isLoaded(m) && (level.getFluidState(m).is(FluidTags.WATER) || level.getFluidState(m.above()).is(FluidTags.WATER))) {
+                    water = true;
+                }
+                if (seen.add(m.asLong())) {
+                    queue.add(m.immutable());
+                }
+            }
+            if (water) {
+                wet++;
+            }
+        }
+        AABB bounds = new AABB(minX, origin.getY() - 1, minZ, maxX + 1, origin.getY() + 3, maxZ + 1);
+        if (floor < want) {
+            return new Formation(false, 0, 0, bounds, null, "the yard has " + floor + " square metres of laid floor (" + casingName(def.casing())
+                    + ") clear overhead around its cradle; it needs " + want, origin);
+        }
+        if (def.conditions().contains("water_at_back") && wet < 3) {
+            return new Formation(false, 0, 0, bounds, null, "the slip must run down to open water along at least 3 m of its edge (found " + wet + ")", origin);
+        }
+        return new Formation(true, 0, tier.batch(), bounds, null, "", origin);
     }
 
     // ------------------------------------------------------------------ boxes

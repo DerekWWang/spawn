@@ -437,7 +437,25 @@ the rest bred the game's way, a foal on the spot for two golden carrots: goats, 
 donkeys, llamas and camels are now stock with gestation and maturity of their own, and nothing else
 breeds. An unconscious player could walk, talk and work; they now lie where they fell.
 
-186 GameTests pass. Six added with that work check that a metre of haematite is one heap of 1,600,
+186 GameTests pass. (That count is of the day it was written; see below.)
+
+Buildings are built and machines are placed (2026-11-22). Until now the tech tree handed out its infrastructure as
+things to hold: a fortified wall, an aqueduct, a paved road, a bridge, a sewer, a tunnel and a railway were each made by
+hand from one of each ingredient, and a cleanroom, a hospital and a laboratory were a controller in a box of a fixed
+size. None of that survives. Nineteen works of infrastructure have no item and no recipe: each is raised in the world to
+its builder's own design, a cornerstone is given the use, and a survey measures what stands (a wall by its thickness all
+along, a bridge by the deck that really crosses a gap, an aqueduct by the channel water really runs in and how much of
+it is carried clear of the ground). No minimum size is asked of any of them: a work has only to be the thing it claims
+to be and to obey the physics every structure obeys (it stands, it holds its water, its water runs), so what limits a
+span is whether it stands and nothing else. Eleven buildings that house work are any room that is closed in, floored, has a
+door and is big enough; what is set down is their fittings. A water wheel and a windmill's sails are machines set down
+as a hub and enlarged in timber, and a water turbine and a wind rotor are enlarged with more of their own works; what
+each gives is what its water or wind gives it, so a great wheel on a brook is no better than a small one. Mechanical
+power is now counted in kilowatts: a four-kilowatt atmospheric engine no longer turns a rolling mill. Still open:
+furnaces, kilns, stills and process plant (chemical plant, refinery, air separation) are still controllers in boxes of
+fixed sizes, built block by block but to a template; the survey of a work reads one box of at most 64 blocks a side; a lift, a locomotive on the railway and the pumps of a
+waterworks are not asked for; a suspension bridge is judged without its cables; wheels, sails and their arms are drawn
+as plain cubes; and a hub set down before the stream reaches it raises an arm where the water would be. 286 GameTests pass. Six added with that work check that a metre of haematite is one heap of 1,600,
 that taking its stack uncovers the next and a loose stack joins it; that bread comes off a cart
 half a day older after half a day and is spoiled food after its day; that an older world's crop
 record is found and kept from then on in its chunk; that a train backed gently to the last rail

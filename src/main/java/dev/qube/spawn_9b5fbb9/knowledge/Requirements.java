@@ -122,6 +122,28 @@ public final class Requirements {
      *             merely to see whether work could start must not burn anything.
      */
     public static boolean mechanicalPower(Level level, AABB area, boolean draw) {
+        return mechanicalPower(level, area, draw, 1);
+    }
+
+    /** Kilowatts it takes to drive something off another machine's shaft: bellows, stamps, a hoist. */
+    public static final double MEANS_KW = 0.5;
+
+    /** Kilowatts a powered station takes off the line shaft while it works. */
+    public static double demand(TechTree.StationDef def) {
+        return switch (def.id()) {
+            case "engine_lathe" -> 0.75;
+            case "milling_machine" -> 1;
+            case "boring_mill" -> 2.5;
+            case "drilling_rig" -> 4;
+            case "machine_shop" -> 5;
+            case "paper_machine" -> 6;
+            case "rolling_mill" -> 10;
+            default -> 1;
+        };
+    }
+
+    /** As above, for a load of so many kilowatts: a wheel or an engine drives only what it has the power for. */
+    public static boolean mechanicalPower(Level level, AABB area, boolean draw, double kilowatts) {
         double r = Config.integer(Config.PRESENCE_RADIUS);
         for (String id : MECHANICAL_PROVIDERS) {
             if (SurvivalStations.owned(id)) {
@@ -131,7 +153,7 @@ public final class Requirements {
                 continue;
             }
             for (StationBlockEntity s : StationIndex.formedNear(level, id, area, r)) {
-                if (draw ? s.drawPower(40) : s.canProvidePower()) {
+                if (s.providePower(kilowatts, draw)) {
                     return true;
                 }
             }
@@ -141,8 +163,7 @@ public final class Requirements {
 
     public static @Nullable StationBlockEntity cleanroomAround(Level level, AABB thing) {
         for (StationBlockEntity cr : StationIndex.formed(level, "cleanroom")) {
-            AABB inside = cr.interior();
-            if (inside != null && contains(inside, thing)) {
+            if (cr.formation().holds(thing)) {
                 return cr;
             }
         }
@@ -207,6 +228,12 @@ public final class Requirements {
 
         int animals(String env) {
             return animals.computeIfAbsent(env, k -> Environment.wildAnimals(level, pos, k, 16).size());
+        }
+
+        boolean workNear(String id) {
+            double r = Config.integer(Config.PRESENCE_RADIUS);
+            return stations.computeIfAbsent("work:" + id, k -> level instanceof net.minecraft.server.level.ServerLevel server
+                    && dev.qube.spawn_9b5fbb9.engineering.Works.near(server, id, here, r));
         }
 
         boolean stationNear(String id) {
@@ -300,6 +327,11 @@ public final class Requirements {
                         }
                     } else if (!ctx.stationNear(m.id())) {
                         missing.add(m.name() + " (a complete one within " + radius + " blocks)");
+                    }
+                }
+                case WORK -> {
+                    if (!ctx.workNear(m.id())) {
+                        missing.add(m.name() + " (one that has been built and surveyed as working, within " + radius + " blocks)");
                     }
                 }
                 case PHEN -> {
@@ -424,8 +456,12 @@ public final class Requirements {
         int radius = Config.integer(Config.PRESENCE_RADIUS);
         if ("grid".equals(def.power()) && !gridCovered(level, host)) {
             missing.add("Needs Electric grid coverage");
-        } else if ("mechanical".equals(def.power()) && !mechanicalPower(level, host, drawPower)) {
-            missing.add("Needs power: a running water wheel, windmill or steam engine within " + radius + " blocks, or the grid");
+        } else if ("mechanical".equals(def.power()) && !mechanicalPower(level, host, drawPower, demand(def))) {
+            missing.add("Needs " + demand(def) + " kW of power: a water wheel, windmill or steam engine within " + radius
+                    + " blocks with that much to spare, or the grid");
+        }
+        if ("wheel".equals(def.shape()) && !be.providePower(MEANS_KW, drawPower)) {
+            missing.add("The wheel gives " + String.format(java.util.Locale.ROOT, "%.1f", be.powerKw()) + " kW, and this work takes " + MEANS_KW);
         }
         boolean needsCleanroom = f.means().stream().anyMatch(m -> m.kind() == TechTree.RefKind.STATION && "cleanroom".equals(m.id()));
         StationBlockEntity cleanroom = null;
@@ -467,10 +503,10 @@ public final class Requirements {
                     boolean ok = false;
                     for (StationBlockEntity s : near) {
                         if (needsCleanroom && other != null && other.isPrecisionTool() && cleanroom != null
-                                && (cleanroom.interior() == null || !contains(cleanroom.interior(), s.bounds()))) {
+                                && !cleanroom.formation().holds(s.bounds())) {
                             continue;
                         }
-                        if (other != null && other.provider() != null && !(drawPower ? s.drawPower(40) : s.canProvidePower())) {
+                        if (other != null && other.provider() != null && !s.providePower(MEANS_KW, drawPower)) {
                             continue;
                         }
                         ok = true;
@@ -482,6 +518,12 @@ public final class Requirements {
                             extra += ", inside the same cleanroom";
                         }
                         missing.add("Needs a complete " + stationName(m.id()) + " within " + radius + " blocks" + extra);
+                    }
+                }
+                case WORK -> {
+                    if (!(level instanceof net.minecraft.server.level.ServerLevel server)
+                            || !dev.qube.spawn_9b5fbb9.engineering.Works.near(server, m.id(), host, radius)) {
+                        missing.add("Needs a " + m.name() + " that has been built and surveyed as working, within " + radius + " blocks");
                     }
                 }
                 case PHEN -> {

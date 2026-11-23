@@ -72,11 +72,99 @@ public class StationBlock extends BaseEntityBlock {
         if (!level.isClientSide() && placer instanceof ServerPlayer player && level.getBlockEntity(pos) instanceof StationBlockEntity be) {
             be.setOperator(Society.keyOf(player));
         }
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof StationBlockEntity be && be.isWheel()) {
+            String why = be.raiseWheel();
+            if (why != null && placer instanceof ServerPlayer player) {
+                player.sendOverlayMessage(net.minecraft.network.chat.Component.literal("The wheel cannot be raised here: " + why));
+            }
+        }
+    }
+
+    /**
+     * A wheel is enlarged where it stands: timber in the hand makes it a size greater in diameter, and wrought iron (a
+     * longer axle) a metre broader, the timber for the new face coming out of the pack.
+     */
+    @Override
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                                          net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (!(level.getBlockEntity(pos) instanceof StationBlockEntity be) || !be.isWheel()) {
+            return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        }
+        boolean timber = stack.is(ModContent.item("timber"));
+        boolean axle = stack.is(ModContent.item("wrought_iron"));
+        if (!timber && !axle) {
+            return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        }
+        if (level.isClientSide()) {
+            return InteractionResult.SUCCESS;
+        }
+        boolean free = player.getAbilities().instabuild;
+        int size = be.wheelSize() + (timber ? 1 : 0);
+        int breadth = be.wheelBreadth() + (axle ? 1 : 0);
+        int[] made = Wheel.diameters(be.def());
+        if (size < made.length && breadth <= Wheel.mostBreadth(be.def())) {
+            int need = Wheel.timber(made[size], breadth) - Wheel.timber(be.wheelDiameter(), be.wheelBreadth());
+            int have = timber ? stack.getCount() : player.getInventory().countItem(ModContent.item("timber"));
+            if (!free && have < need) {
+                player.sendOverlayMessage(net.minecraft.network.chat.Component.literal("That takes " + need + " timber"
+                        + (timber ? " in the hand" : " in the pack, with the iron for the axle in the hand") + " (have " + have + ")"));
+                return InteractionResult.FAIL;
+            }
+        }
+        int[] cost = new int[1];
+        String why = be.resizeWheel(size, breadth, cost);
+        if (why != null) {
+            player.sendOverlayMessage(net.minecraft.network.chat.Component.literal(why));
+            return InteractionResult.FAIL;
+        }
+        if (!free) {
+            if (timber) {
+                stack.shrink(cost[0]);
+            } else {
+                stack.shrink(1);
+                int left = cost[0];
+                for (int i = 0; i < player.getInventory().getContainerSize() && left > 0; i++) {
+                    ItemStack s = player.getInventory().getItem(i);
+                    if (s.is(ModContent.item("timber"))) {
+                        int take = Math.min(left, s.getCount());
+                        s.shrink(take);
+                        left -= take;
+                    }
+                }
+            }
+        }
+        player.sendOverlayMessage(net.minecraft.network.chat.Component.literal(be.wheelLine()));
+        return InteractionResult.SUCCESS;
     }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide() && player instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof StationBlockEntity be) {
+            if (be.isWheel() && player.isShiftKeyDown()) {
+                // Taken down a size: the broad wheel loses a face first, then the wheel its outer ring.
+                boolean narrower = be.wheelBreadth() > 1;
+                int[] cost = new int[1];
+                String why = be.resizeWheel(be.wheelSize() - (narrower ? 0 : 1), be.wheelBreadth() - (narrower ? 1 : 0), cost);
+                if (why != null) {
+                    sp.sendOverlayMessage(net.minecraft.network.chat.Component.literal(why));
+                    return InteractionResult.FAIL;
+                }
+                if (!player.getAbilities().instabuild) {
+                    for (int back = -cost[0]; back > 0; back -= 64) {
+                        ItemStack timber = ModContent.stack("timber");
+                        timber.setCount(Math.min(64, back));
+                        Block.popResource(level, pos, timber);
+                    }
+                    if (narrower) {
+                        Block.popResource(level, pos, ModContent.stack("wrought_iron"));
+                    }
+                }
+                sp.sendOverlayMessage(net.minecraft.network.chat.Component.literal(be.wheelLine()));
+                return InteractionResult.SUCCESS;
+            }
+            if (be.isWheel() && !be.isFormed()) {
+                be.raiseWheel(); // mends a broken arm, if the way is clear
+            }
             sp.openMenu(be, buf -> buf.writeBlockPos(pos));
         }
         return InteractionResult.SUCCESS;
@@ -126,6 +214,48 @@ public class StationBlock extends BaseEntityBlock {
         switch (def.shape()) {
             case "single" -> out.accept("Stands alone: no structure needed.");
             case "area", "shaft", "barrier" -> {
+                if (def.note() != null) {
+                    out.accept(def.note());
+                }
+            }
+            case "wheel" -> {
+                boolean sails = Wheel.sails(def);
+                int[] made = Wheel.diameters(def);
+                out.accept("A machine: set the hub down and the " + (sails ? "sails" : "wheel") + " stands about it, " + made[0]
+                        + " m across. Use timber on the hub to make it larger, up to " + made[made.length - 1] + " m"
+                        + (sails ? "" : ", and wrought iron to lengthen its axle and make it broader, up to " + Wheel.MOST_BREADTH + " m")
+                        + ". Sneak and use it with an empty hand to take it down a size.");
+                out.accept(sails ? "What it gives goes with the area the sails sweep and the wind that day. The mill that carries the hub is yours to build."
+                        : "What it gives goes with the water that passes its floats, no more than the stream carries, and with any fall across it up to four fifths of its height.");
+                if (def.note() != null) {
+                    out.accept(def.note());
+                }
+            }
+            case "room" -> {
+                out.accept("A building of your own design. Set these fittings in a room, or in its wall: any shape, closed in on every"
+                        + " side and overhead, with a door and a built floor.");
+                StringBuilder sizes = new StringBuilder();
+                for (TechTree.Tier t : def.tiers()) {
+                    sizes.append(sizes.length() > 0 ? "; " : "").append(StructureValidator.roomArea(t)).append(" m2 of floor under ")
+                            .append(StructureValidator.roomHeadroom(t)).append(" m of headroom");
+                    if (def.tiers().size() > 1) {
+                        sizes.append(" (").append(t.batch()).append(t.batch() == 1 ? " batch)" : " batches)");
+                    }
+                }
+                out.accept("Room: " + sizes);
+                if ("cleanroom".equals(def.family())) {
+                    out.accept("Every surface: " + StructureValidator.casingName(def.casing()) + ".");
+                }
+                if (def.ceiling() != null) {
+                    out.accept("Ceiling: one fan filter unit to every " + def.ceiling().perArea() + " m2 of floor.");
+                }
+                if (def.note() != null) {
+                    out.accept(def.note());
+                }
+            }
+            case "yard" -> {
+                out.accept("A yard of your own laying: " + StructureValidator.roomArea(def.tiers().get(0)) + " m2 of level floor ("
+                        + StructureValidator.casingName(def.casing()) + ") around the cradle, clear overhead.");
                 if (def.note() != null) {
                     out.accept(def.note());
                 }

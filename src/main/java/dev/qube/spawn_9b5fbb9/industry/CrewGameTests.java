@@ -58,11 +58,13 @@ public final class CrewGameTests {
         h.runAfterDelay(21,()->{
             // Twelve hours of works labour is a day's work: a spent wright is not counted.
             var data=wright.getPersistentData();data.putLong("survivalShiftAt",SurvivalApi.calendar(level));data.putLong("survivalShiftTicks",Crews.SHIFT);
+            // The yard has been working on its own in the meantime: what counts is that it does no more from here.
+            double before=yard.progress;
             yard.advance(level,SurvivalApi.calendar(level));
-            h.assertTrue(yard.progress==worked&&yard.spent==1&&Industry.status(yard).contains("spent for the day"),"A wright who has done his twelve hours stops the job: "+Industry.status(yard));
+            h.assertTrue(yard.progress==before&&yard.spent==1&&Industry.status(yard).contains("spent for the day"),"A wright who has done his twelve hours stops the job: "+Industry.status(yard));
             Industry.leave(wright);h.assertTrue(Industry.operate(hands.get(3),yard).success(),"A fourth labourer may stand at the job");
             yard.advance(level,SurvivalApi.calendar(level));
-            h.assertTrue(yard.progress==worked&&yard.unled&&Industry.status(yard).contains("to lead the gang"),"Four labourers with no wright do nothing: "+Industry.status(yard));
+            h.assertTrue(yard.progress==before&&yard.unled&&Industry.status(yard).contains("to lead the gang"),"Four labourers with no wright do nothing: "+Industry.status(yard));
             wright.discard();hands.forEach(net.minecraft.world.entity.Entity::discard);h.succeed();
         });
     }

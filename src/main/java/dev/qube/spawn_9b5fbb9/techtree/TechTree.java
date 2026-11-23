@@ -27,7 +27,8 @@ import dev.qube.spawn_9b5fbb9.spawn_9b5fbb9;
 public final class TechTree {
     public static final String RESOURCE_PATH = "/data/" + spawn_9b5fbb9.MODID + "/techtree/techtree.json";
 
-    public enum RefKind { ITEM, TAG, ENV, PHEN, STATION }
+    /** WORK is a piece of infrastructure that stands in the world (a telegraph line, a dam): never an item. */
+    public enum RefKind { ITEM, TAG, ENV, PHEN, STATION, WORK }
 
     /** One input, output or means of production. */
     public record Ref(RefKind kind, String id, String name, int count) {
@@ -43,6 +44,7 @@ public final class TechTree {
                 case "env" -> RefKind.ENV;
                 case "phen" -> RefKind.PHEN;
                 case "station" -> RefKind.STATION;
+                case "work" -> RefKind.WORK;
                 default -> throw new IllegalStateException("Unknown ref kind " + ref);
             };
             int count = o.has("count") ? o.get("count").getAsInt() : 1;
@@ -76,6 +78,9 @@ public final class TechTree {
                               String recognisedBy, String tag, String env, String phenomenon, String requirement, String how) { }
 
     public record Tier(int w, int h, int d, int batch) { }
+
+    /** Infrastructure that is built in the world and surveyed, not made: what must stand, and the craft that raises it. */
+    public record WorkDef(String id, String name, int era, String builtBy, String hint, List<String> materials) { }
 
     public record Area(int radius, int dyMin, int dyMax, String match, int min) { }
 
@@ -116,6 +121,8 @@ public final class TechTree {
     public final Map<String, StationDef> stationsById;
     public final List<OreDef> ores;
     public final Map<String, OreDef> oresByBlock;
+    public final List<WorkDef> works;
+    public final Map<String, WorkDef> worksById;
     public final List<BlockDef> blocks;
     /** item id (our namespace) -> functions that output it */
     public final Map<String, List<FunctionDef>> producersOf;
@@ -219,6 +226,17 @@ public final class TechTree {
         this.stations = List.copyOf(sts);
         this.stationsById = index(sts, StationDef::id);
 
+        List<WorkDef> wks = new ArrayList<>();
+        if (root.has("works")) {
+            for (JsonElement e : root.getAsJsonArray("works")) {
+                JsonObject o = e.getAsJsonObject();
+                wks.add(new WorkDef(str(o, "id"), str(o, "name"), integer(o, "era", 0), str(o, "builtBy"), str(o, "hint"),
+                        strings(o, "materials")));
+            }
+        }
+        this.works = List.copyOf(wks);
+        this.worksById = index(wks, WorkDef::id);
+
         List<FunctionDef> fns = new ArrayList<>();
         JsonArray farr = root.getAsJsonArray("functions");
         for (int i = 0; i < farr.size(); i++) {
@@ -263,6 +281,12 @@ public final class TechTree {
                 prod.computeIfAbsent(out.id(), k -> new ArrayList<>()).add(f);
             }
         }
+        for (WorkDef w : works) {
+            FunctionDef f = functionsById.get(w.builtBy());
+            if (f != null) {
+                prod.computeIfAbsent(w.id(), k -> new ArrayList<>()).add(f);
+            }
+        }
         prod.replaceAll((k, v) -> List.copyOf(v));
         this.producersOf = Collections.unmodifiableMap(prod);
 
@@ -296,6 +320,11 @@ public final class TechTree {
                     case STATION -> {
                         if (!stationsById.containsKey(r.id())) {
                             throw new IllegalStateException(f.id() + " references unknown station " + r.id());
+                        }
+                    }
+                    case WORK -> {
+                        if (!worksById.containsKey(r.id())) {
+                            throw new IllegalStateException(f.id() + " references unknown work " + r.id());
                         }
                     }
                     case ENV, PHEN -> { }
@@ -414,7 +443,7 @@ public final class TechTree {
         refs.addAll(f.means());
         for (Ref r : refs) {
             switch (r.kind()) {
-                case ITEM, STATION -> {
+                case ITEM, STATION, WORK -> {
                     List<FunctionDef> makers = producersOf.get(r.id());
                     if (makers == null || makers.isEmpty() || makers.stream().anyMatch(m -> known.contains(m.id()))) {
                         continue;

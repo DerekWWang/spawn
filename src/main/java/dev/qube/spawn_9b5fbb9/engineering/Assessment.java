@@ -206,7 +206,13 @@ public final class Assessment {
                 }
                 functional = sound && !water.sections().isEmpty() && water.holds();
             }
-            default -> functional = sound && scan.members > 0;
+            default -> {
+                if (b.use.work) {
+                    Works.judge(this, b);
+                } else {
+                    functional = sound && scan.members > 0;
+                }
+            }
         }
     }
 

@@ -175,7 +175,15 @@ public final class BuildingCommand {
         }
         BuildingUse u = BuildingUse.byId(StringArgumentType.getString(ctx, "use"));
         if (u == null) {
-            ctx.getSource().sendFailure(Component.literal("Uses: structure, residence, storage, pen, barrier"));
+            ctx.getSource().sendFailure(Component.literal("Uses: " + BuildingUse.ids()));
+            return 0;
+        }
+        // A work is the practice of a craft: a society that has not learned to build one cannot claim to have built it.
+        dev.qube.spawn_9b5fbb9.techtree.TechTree.WorkDef work = u.work ? dev.qube.spawn_9b5fbb9.techtree.TechTree.get().worksById.get(u.id) : null;
+        if (work != null && !dev.qube.spawn_9b5fbb9.knowledge.KnowledgeData.get(ctx.getSource().getServer()).knows(b.society, work.builtBy())) {
+            dev.qube.spawn_9b5fbb9.techtree.TechTree.FunctionDef f = dev.qube.spawn_9b5fbb9.techtree.TechTree.get().functionsById.get(work.builtBy());
+            ctx.getSource().sendFailure(Component.literal("Your society has not learned " + (f == null ? work.builtBy() : f.name())
+                    + ", so it cannot survey this as a " + work.name().toLowerCase(java.util.Locale.ROOT)));
             return 0;
         }
         b.use = u;

@@ -43,8 +43,7 @@ public final class BuildingMenu {
         MutableComponent row = Component.empty()
                 .append(button("Survey", "/building survey " + at, "Measure the building again and show its box")).append(" ")
                 .append(button("Fit box", "/building fit " + at, "Set the box to everything built that joins the cornerstone")).append(" ");
-        BuildingUse next = BuildingUse.values()[(b.use.ordinal() + 1) % BuildingUse.values().length];
-        row.append(button("Use: " + b.use.id, "/building use " + at + " " + next.id, b.use.description + " Click for: " + next.id)).append(" ")
+        row.append(prompt("Use: " + b.use.id, "/building use " + at + " ", b.use.description() + " Click to choose another use.")).append(" ")
                 .append(prompt("Name", "/building name " + at + " ", "Rename this building"));
         player.sendSystemMessage(row);
         MutableComponent box = Component.literal("Box ").withStyle(ChatFormatting.GRAY);
