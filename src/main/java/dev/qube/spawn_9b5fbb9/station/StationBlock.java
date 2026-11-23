@@ -218,6 +218,38 @@ public class StationBlock extends BaseEntityBlock {
                     out.accept(def.note());
                 }
             }
+            case "furnace" -> {
+                out.accept("A furnace of your own building. Set this firebox in the wall of its hollow, at the foot. Line the hollow all round, course by course, with "
+                        + StructureValidator.casingName(def.casing()) + ", on a hearth of the same; any section, and it may widen or narrow as it rises."
+                        + (def.openTop() ? " Leave the top open to the sky." : " Close it over" + (def.chimney() ? ", with open sky above the crown for its flue." : ".")));
+                StringBuilder sizes = new StringBuilder();
+                for (TechTree.Tier t : def.tiers()) {
+                    sizes.append(sizes.length() > 0 ? "; " : "").append(StructureValidator.furnaceVolume(def, t)).append(" m3 in ")
+                            .append(StructureValidator.furnaceCourses(def, t)).append(" courses");
+                    if (def.tiers().size() > 1) {
+                        sizes.append(" (").append(t.batch()).append(t.batch() == 1 ? " batch)" : " batches)");
+                    }
+                }
+                out.accept("Hollow: " + sizes);
+                if (def.note() != null) {
+                    out.accept(def.note());
+                }
+            }
+            case "plant" -> {
+                out.accept("Plant of your own arrangement: vessels, columns and pipework of " + StructureValidator.casingName(def.casing())
+                        + " joined to this control, in any shape.");
+                StringBuilder sizes = new StringBuilder();
+                for (TechTree.Tier t : def.tiers()) {
+                    sizes.append(sizes.length() > 0 ? "; " : "").append(StructureValidator.plantBlocks(t)).append(" blocks standing ").append(t.h()).append(" m high");
+                    if (def.tiers().size() > 1) {
+                        sizes.append(" (").append(t.batch()).append(t.batch() == 1 ? " batch)" : " batches)");
+                    }
+                }
+                out.accept("Plant: " + sizes);
+                if (def.note() != null) {
+                    out.accept(def.note());
+                }
+            }
             case "wheel" -> {
                 boolean sails = Wheel.sails(def);
                 int[] made = Wheel.diameters(def);

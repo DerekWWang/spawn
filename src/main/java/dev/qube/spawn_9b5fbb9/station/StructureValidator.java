@@ -90,9 +90,319 @@ public final class StructureValidator {
             case "shaft" -> shaft(level, origin, def);
             case "barrier" -> barrier(level, origin);
             case "room" -> room(level, origin, def);
+            case "furnace" -> furnace(level, origin, def);
+            case "plant" -> plant(level, origin, def);
             case "yard" -> yard(level, origin, def);
             default -> boxes(level, origin, facing, def);
         };
+    }
+
+    // ------------------------------------------------------------------ furnaces and plant: built to the builder's own design
+
+    /** The widest hollow a furnace's section may be, in cells, before the survey takes it for open air. */
+    private static final int HOLLOW_CELLS = 81;
+
+    /** One level of a furnace's hollow: its cells if lining closes it all round, or what is wrong with it. */
+    private record Section(java.util.Set<BlockPos> cells, boolean open, @Nullable BlockPos bad) {
+        boolean closed() {
+            return !open && bad == null;
+        }
+    }
+
+    private static Section section(Level level, java.util.Collection<BlockPos> from, TagKey<Block> casing, BlockPos origin) {
+        return section(level, from, casing, origin, null);
+    }
+
+    /**
+     * @param below the course under this one, if there is one: a hollow may widen by a block all round as it rises, and
+     *              air that runs further than that is not hollow at all but the open air over the furnace's mouth
+     */
+    private static Section section(Level level, java.util.Collection<BlockPos> from, TagKey<Block> casing, BlockPos origin,
+                                   java.util.@Nullable Set<BlockPos> below) {
+        int x0 = Integer.MIN_VALUE, x1 = Integer.MAX_VALUE, z0 = Integer.MIN_VALUE, z1 = Integer.MAX_VALUE;
+        if (below != null) {
+            x0 = Integer.MAX_VALUE;
+            x1 = Integer.MIN_VALUE;
+            z0 = Integer.MAX_VALUE;
+            z1 = Integer.MIN_VALUE;
+            for (BlockPos b : below) {
+                x0 = Math.min(x0, b.getX() - 1);
+                x1 = Math.max(x1, b.getX() + 1);
+                z0 = Math.min(z0, b.getZ() - 1);
+                z1 = Math.max(z1, b.getZ() + 1);
+            }
+        }
+        java.util.Set<BlockPos> cells = new java.util.HashSet<>(from);
+        java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>(from);
+        while (!queue.isEmpty()) {
+            BlockPos p = queue.poll();
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                BlockPos next = p.relative(d);
+                if (cells.contains(next) || next.equals(origin)) {
+                    continue;
+                }
+                if (!level.isLoaded(next)) {
+                    return new Section(cells, true, null);
+                }
+                BlockState state = level.getBlockState(next);
+                if (roomAir(level, next, state)) {
+                    cells.add(next);
+                    queue.add(next);
+                    if (cells.size() > HOLLOW_CELLS || next.getX() < x0 || next.getX() > x1 || next.getZ() < z0 || next.getZ() > z1) {
+                        return new Section(cells, true, null);
+                    }
+                } else if (!state.is(casing)) {
+                    return new Section(cells, false, next);
+                }
+            }
+        }
+        return new Section(cells, false, null);
+    }
+
+    /** Hollow a tier's old box held, and the courses of lining that closed it: what a furnace of that size must offer. */
+    public static int furnaceCourses(TechTree.StationDef def, TechTree.Tier t) {
+        return Math.max(1, def.openTop() ? t.h() - 1 : t.h() - 2);
+    }
+
+    public static int furnaceVolume(TechTree.StationDef def, TechTree.Tier t) {
+        return Math.max(1, (t.w() - 2) * (t.d() - 2)) * furnaceCourses(def, t);
+    }
+
+    /**
+     * A furnace has no plan. Its firebox is set in the wall, at the foot, of a hollow the builder has lined: any
+     * section, and it may widen or narrow as it rises. It is measured course by course, as a furnace is built: every
+     * level of the hollow must be closed all round by lining, it must stand on a hearth of lining, and it must end as
+     * its kind ends, open to the sky to be charged from above or closed over with a flue. What it holds, and how many
+     * courses it stands, say how much it works at once.
+     */
+    private static Formation furnace(Level level, BlockPos origin, TechTree.StationDef def) {
+        AABB none = new AABB(origin).inflate(3);
+        Formation worst = null;
+        int most = -1;
+        java.util.Set<BlockPos> tried = new java.util.HashSet<>();
+        for (BlockPos p : BlockPos.betweenClosed(origin.offset(-1, 0, -1), origin.offset(1, 1, 1))) {
+            if (!level.isLoaded(p) || tried.contains(p) || !roomAir(level, p, level.getBlockState(p))) {
+                continue;
+            }
+            int[] weight = new int[1];
+            Formation f = furnaceFrom(level, origin, def, p.immutable(), tried, weight);
+            if (f.formed()) {
+                return f;
+            }
+            if (weight[0] > most) {
+                most = weight[0];
+                worst = f;
+            }
+        }
+        return worst != null ? worst
+                : new Formation(false, -1, 0, none, null, "the firebox must be set in the wall of the furnace's hollow, at its foot: there is no open space beside it", origin);
+    }
+
+    private static Formation furnaceFrom(Level level, BlockPos origin, TechTree.StationDef def, BlockPos seed, java.util.Set<BlockPos> tried, int[] weight) {
+        TagKey<Block> casing = casingTag(def.casing());
+        String lining = casingName(def.casing());
+        AABB none = new AABB(origin).inflate(3);
+        Section first = section(level, java.util.List.of(seed), casing, origin);
+        tried.addAll(first.cells());
+        if (first.open()) {
+            return new Formation(false, -1, 0, none, null, "the hollow beside the firebox is not closed in: " + lining + " must stand all round it", origin);
+        }
+        if (first.bad() != null) {
+            BlockPos b = first.bad();
+            weight[0] = 1;
+            return new Formation(false, -1, 0, none, null, "the lining must be " + lining + ", but there is " + level.getBlockState(b).getBlock().getName().getString()
+                    + " at " + b.getX() + " " + b.getY() + " " + b.getZ(), origin);
+        }
+        java.util.List<Section> courses = new java.util.ArrayList<>();
+        courses.add(first);
+        // Down to the hearth.
+        Section low = first;
+        while (true) {
+            java.util.List<BlockPos> under = new java.util.ArrayList<>();
+            BlockPos bad = null;
+            for (BlockPos c : low.cells()) {
+                BlockPos b = c.below();
+                BlockState state = level.getBlockState(b);
+                if (roomAir(level, b, state)) {
+                    under.add(b);
+                } else if (!state.is(casing) && !b.equals(origin)) {
+                    bad = b;
+                }
+            }
+            if (under.isEmpty()) {
+                if (bad != null) {
+                    weight[0] = courses.size() + 1;
+                    return new Formation(false, -1, 0, none, null, "the hearth must be " + lining + ", but there is "
+                            + level.getBlockState(bad).getBlock().getName().getString() + " at " + bad.getX() + " " + bad.getY() + " " + bad.getZ(), origin);
+                }
+                break;
+            }
+            Section s = section(level, under, casing, origin);
+            if (!s.closed() || courses.size() > 64) {
+                BlockPos at = s.bad() != null ? s.bad() : under.get(0);
+                weight[0] = courses.size() + 1;
+                return new Formation(false, -1, 0, none, null, "the hollow is not closed in below the firebox, at " + at.getX() + " " + at.getY() + " " + at.getZ(), origin);
+            }
+            courses.add(0, s);
+            low = s;
+        }
+        // Up to the mouth or the crown.
+        Section high = first;
+        boolean open = false;
+        BlockPos crownFault = null;
+        java.util.List<BlockPos> mouth = new java.util.ArrayList<>();
+        while (courses.size() <= 64) {
+            java.util.List<BlockPos> over = new java.util.ArrayList<>();
+            for (BlockPos c : high.cells()) {
+                BlockPos a = c.above();
+                BlockState state = level.getBlockState(a);
+                if (roomAir(level, a, state)) {
+                    over.add(a);
+                } else if (!state.is(casing) && !a.equals(origin)) {
+                    crownFault = a;
+                }
+            }
+            if (over.isEmpty()) {
+                break;
+            }
+            Section s = section(level, over, casing, origin, high.cells());
+            if (s.bad() != null) {
+                BlockPos b = s.bad();
+                weight[0] = courses.size() + 1;
+                return new Formation(false, -1, 0, none, null, "the lining must be " + lining + ", but there is " + level.getBlockState(b).getBlock().getName().getString()
+                        + " at " + b.getX() + " " + b.getY() + " " + b.getZ() + " (" + courses.size() + " courses stand below it)", origin);
+            }
+            if (s.open()) {
+                open = true;
+                mouth = over;
+                break;
+            }
+            courses.add(s);
+            high = s;
+        }
+        int minX = origin.getX(), minY = origin.getY(), minZ = origin.getZ(), maxX = minX, maxY = minY, maxZ = minZ;
+        int volume = 0;
+        for (Section s : courses) {
+            volume += s.cells().size();
+            for (BlockPos c : s.cells()) {
+                minX = Math.min(minX, c.getX());
+                minY = Math.min(minY, c.getY());
+                minZ = Math.min(minZ, c.getZ());
+                maxX = Math.max(maxX, c.getX());
+                maxY = Math.max(maxY, c.getY());
+                maxZ = Math.max(maxZ, c.getZ());
+            }
+        }
+        AABB bounds = new AABB(minX - 1, minY - 1, minZ - 1, maxX + 2, maxY + 2, maxZ + 2);
+        BlockPos topCenter = new BlockPos((minX + maxX) / 2, maxY + (open ? 0 : 1), (minZ + maxZ) / 2);
+        weight[0] = 1000 + volume;
+        if (def.openTop()) {
+            if (!open) {
+                return new Formation(false, -1, 0, bounds, null, "the furnace is closed over: this kind is charged from an open top", topCenter);
+            }
+            for (BlockPos m : mouth) {
+                if (m.getY() < level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, m.getX(), m.getZ())) {
+                    return new Formation(false, -1, 0, bounds, null, "the furnace's mouth must be open to the sky: something stands over it at " + m.getX() + " "
+                            + m.getY() + " " + m.getZ(), topCenter);
+                }
+            }
+        } else {
+            if (open) {
+                BlockPos m = mouth.get(0);
+                return new Formation(false, -1, 0, bounds, null, "the chamber is open at the top (at " + m.getX() + " " + m.getY() + " " + m.getZ()
+                        + "): this kind is closed over with " + lining, topCenter);
+            }
+            if (crownFault != null) {
+                return new Formation(false, -1, 0, bounds, null, "the crown must be " + lining + ", but there is "
+                        + level.getBlockState(crownFault).getBlock().getName().getString() + " at " + crownFault.getX() + " " + crownFault.getY() + " " + crownFault.getZ(), topCenter);
+            }
+            if (def.chimney()) {
+                boolean flue = false;
+                for (BlockPos c : high.cells()) {
+                    flue |= c.getY() + 2 >= level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, c.getX(), c.getZ());
+                }
+                if (!flue) {
+                    return new Formation(false, -1, 0, bounds, null, "the furnace needs a flue: open sky above its crown somewhere", topCenter);
+                }
+            }
+        }
+        int best = -1;
+        for (int t = 0; t < def.tiers().size(); t++) {
+            TechTree.Tier tier = def.tiers().get(t);
+            if (volume >= furnaceVolume(def, tier) && courses.size() >= furnaceCourses(def, tier)) {
+                best = t;
+            }
+        }
+        if (best < 0) {
+            TechTree.Tier tier = def.tiers().get(0);
+            return new Formation(false, -1, 0, bounds, null, "the hollow holds " + volume + " cubic metres in " + courses.size() + (courses.size() == 1 ? " course" : " courses")
+                    + " of lining; this furnace needs " + furnaceVolume(def, tier) + " in at least " + furnaceCourses(def, tier), topCenter);
+        }
+        for (String cond : def.conditions()) {
+            if ("water_nearby".equals(cond) && !Environment.waterSourceWithin(level, bounds.inflate(2))) {
+                return new Formation(false, best, 0, bounds, null, "needs a water source within 2 blocks", topCenter);
+            }
+        }
+        return new Formation(true, best, def.tiers().get(best).batch(), bounds, null, "", topCenter);
+    }
+
+    /** Blocks of plant a tier's old box was made of, and how high it stood. */
+    public static int plantBlocks(TechTree.Tier t) {
+        return t.w() * t.h() * t.d() - Math.max(0, t.w() - 2) * Math.max(0, t.h() - 2) * Math.max(0, t.d() - 2);
+    }
+
+    /**
+     * Process plant has no plan either: vessels, columns and pipework joined to the control stand in whatever
+     * arrangement the builder gives them. It is judged by how much plant there is and how high it rises (a still's
+     * column separates by its height), not by its outline.
+     */
+    private static Formation plant(Level level, BlockPos origin, TechTree.StationDef def) {
+        TagKey<Block> casing = casingTag(def.casing());
+        java.util.Set<BlockPos> seen = new java.util.HashSet<>();
+        java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>();
+        seen.add(origin);
+        queue.add(origin);
+        int count = 0;
+        int minX = origin.getX(), minY = origin.getY(), minZ = origin.getZ(), maxX = minX, maxY = minY, maxZ = minZ;
+        while (!queue.isEmpty() && count < 8000) {
+            BlockPos p = queue.poll();
+            for (Direction d : Direction.values()) {
+                BlockPos next = p.relative(d);
+                if (Math.abs(next.getX() - origin.getX()) > 32 || Math.abs(next.getY() - origin.getY()) > 48 || Math.abs(next.getZ() - origin.getZ()) > 32
+                        || !level.isLoaded(next) || !level.getBlockState(next).is(casing) || !seen.add(next)) {
+                    continue;
+                }
+                count++;
+                queue.add(next);
+                minX = Math.min(minX, next.getX());
+                minY = Math.min(minY, next.getY());
+                minZ = Math.min(minZ, next.getZ());
+                maxX = Math.max(maxX, next.getX());
+                maxY = Math.max(maxY, next.getY());
+                maxZ = Math.max(maxZ, next.getZ());
+            }
+        }
+        AABB bounds = new AABB(minX, minY, minZ, maxX + 1, maxY + 1, maxZ + 1);
+        BlockPos top = new BlockPos((minX + maxX) / 2, maxY, (minZ + maxZ) / 2);
+        int height = maxY - minY + 1;
+        int best = -1;
+        for (int t = 0; t < def.tiers().size(); t++) {
+            TechTree.Tier tier = def.tiers().get(t);
+            if (count + 1 >= plantBlocks(tier) && height >= tier.h()) {
+                best = t;
+            }
+        }
+        if (best < 0) {
+            TechTree.Tier tier = def.tiers().get(0);
+            return new Formation(false, -1, 0, bounds, null, "the plant joined to this control is " + (count + 1) + " blocks of " + casingName(def.casing())
+                    + " standing " + height + " m high; it needs " + plantBlocks(tier) + " blocks and " + tier.h() + " m", top);
+        }
+        for (String cond : def.conditions()) {
+            if ("water_nearby".equals(cond) && !Environment.waterSourceWithin(level, bounds.inflate(2))) {
+                return new Formation(false, best, 0, bounds, null, "needs a water source within 2 blocks", top);
+            }
+        }
+        return new Formation(true, best, def.tiers().get(best).batch(), bounds, null, "", top);
     }
 
     // ------------------------------------------------------------------ rooms and yards: buildings of the builder's own design

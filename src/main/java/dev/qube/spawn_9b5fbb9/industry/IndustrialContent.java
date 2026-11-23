@@ -86,5 +86,5 @@ public final class IndustrialContent {
         for(String kind:Vehicles.SPECS.keySet())SurvivalContent.MATERIALS.put(kind,SurvivalContent.ITEMS.registerItem(kind,p->new VehicleItem(p,kind),p->p.stacksTo(1)));
     }
     public static void register(IEventBus bus){ENTITIES.register(bus);IndustrialGameTests.register(bus);}
-    public static void init(){Industry.init();Vehicles.init();Railway.init();Military.init();Firearms.init();Siege.init();}
+    public static void init(){dev.qube.spawn_9b5fbb9.jobs.Jobs.init();Industry.init();Vehicles.init();Railway.init();Military.init();Firearms.init();Siege.init();}
 }

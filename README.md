@@ -994,8 +994,20 @@ build. Power is counted: a wheel or an engine drives only what it has kilowatts 
 takes three quarters, a boring mill two and a half, a rolling mill ten; an atmospheric engine
 gives four).
 
-**A furnace, a kiln, a still or a process plant** is a controller block plus a structure you build
-around it, sized after the real thing. The survival kiln, bloomery, forge, loom and works are single workstations instead. The controller's
+**A furnace is a hollow you line; process plant is plant you arrange.** Neither has a plan. Set a
+furnace's firebox in the wall of its hollow, at the foot, and line the hollow all round, course by
+course, on a hearth of the same lining: any section, and it may widen or narrow as it rises. A
+smelting furnace, a bloomery and a blast furnace are left open to the sky to be charged from above;
+a glass furnace and a coke oven are closed over, with open sky above the crown for the flue. What
+the hollow holds and how many courses it stands decide what it works at once (a smelting furnace
+2 m3 in two courses, 27 m3 in three for two charges; a blast furnace 72 m3 in eight courses). A still, a
+chemical plant, a refinery, an air separation plant and a fermentation plant are vessels, columns
+and pipework joined to their control in any arrangement, judged by how much plant there is and how
+high it rises (a chemical plant 354 blocks standing 8 m; a refinery 274 standing 16 m, for a column
+separates by its height).
+
+**A machine tool or an instrument** (lathe, press, engine, mask aligner and the like) is still a
+controller block plus a frame you build around it, sized after the real thing. The survival kiln, bloomery, forge, loom and works are single workstations instead. The controller's
 tooltip and screen (hover the title) describe the structure; the screen names the first wrong block
 and its coordinates.
 
@@ -1078,6 +1090,35 @@ each with a mass, a bending strength, a crushing strength, a wind resistance and
   dear and stays.
 
 `floatingBlockLimit`, `structuralStress`, `stormSeverity` and `decayRate` are configurable.
+
+### The work board
+
+Every place where things are made is entered on one board as soon as it stands: the survival
+workstations (kiln, bloomery, forge, anvil, loom), the works, and every tech-tree station. `/jobs`
+shows the stations within 160 blocks, what each is doing, and every job your society has posted,
+with buttons to see what a station makes, post a job and cancel one.
+
+* **Post a job** to a station: so many runs of something it makes
+  (`/jobs add <x y z> <recipe> [runs]`; `/jobs recipes <x y z>` lists what it makes). A tech-tree
+  station takes only crafts your society knows.
+* **The board finds it a hand.** It gives the job to the nearest person of your society, within 160
+  blocks, who is free (on no other job, and not standing at another works) and able: with the skill
+  the workstation or works asks, or, at a station, of a society that knows the craft. Players are
+  on the board by being there; an operator puts anyone else at its disposal with
+  `/jobs enlist <entity>`, to work for the society of whoever enlists them.
+* **Standing at the station begins the work.** The person is told where to go. Within six blocks
+  the work is begun for them: the workstation run is started from what they hold, the works is set
+  to the recipe and they take their place at it, the station is set to the craft and loaded from
+  their pack. A gang job draws further free hands as labourers until the works has its number.
+* **The station's own rules still decide.** The board waives nothing. If the kiln has no wood, the
+  works no stock or the furnace no fuel, the job says so in the station's words and waits.
+* **One job at a time at one station**, in the order posted. A hand who has not come in five
+  minutes is released and the job given to another. A job is done when the station has turned out
+  its runs; a station taken down takes its jobs with it.
+
+`/jobs mine` says what you are on, and `/jobs json` gives the whole board as data. The commander's
+actors read it: one given a job walks to the station and stands at it until the job is done or
+says what is wanting.
 
 ### Engineering: buildings and schemas
 

@@ -455,7 +455,19 @@ power is now counted in kilowatts: a four-kilowatt atmospheric engine no longer 
 furnaces, kilns, stills and process plant (chemical plant, refinery, air separation) are still controllers in boxes of
 fixed sizes, built block by block but to a template; the survey of a work reads one box of at most 64 blocks a side; a lift, a locomotive on the railway and the pumps of a
 waterworks are not asked for; a suspension bridge is judged without its cables; wheels, sails and their arms are drawn
-as plain cubes; and a hub set down before the stream reaches it raises an arm where the water would be. 286 GameTests pass. Six added with that work check that a metre of haematite is one heap of 1,600,
+as plain cubes; and a hub set down before the stream reaches it raises an arm where the water would be. 286 GameTests pass. (Of that day; see below.)
+
+Furnaces, plant and the work board (2026-11-22). The tech tree's furnaces and process plant were the last things still
+built to a template. A furnace is now any hollow its builder lines, measured course by course from the hearth to an
+open mouth or a closed crown; process plant is any arrangement of vessels and columns joined to its control, judged by
+its bulk and its height. And production is no longer a matter of walking from station to station: every workstation,
+works and station is entered on one board, a job is posted to a station, and the board gives it to the nearest free
+person of that society who can do the work, begins it when they stand there, and counts what the station turns out.
+The board waives none of the station's own rules. Still open: the survival kiln, bloomery and forge are single placed
+workstations, not built; machine tools and instruments are still frames of a fixed size; the board sends a hand but
+does not fetch the materials, so a job at a workstation waits until its hand holds the charge; an enlisted villager
+walks to the station by its own pathfinding and may not arrive; nothing rests a hand between jobs beyond the works'
+own shift rule; and the actors' use of the board is untested on a live server. 290 GameTests pass. Six added with that work check that a metre of haematite is one heap of 1,600,
 that taking its stack uncovers the next and a loose stack joins it; that bread comes off a cart
 half a day older after half a day and is spoiled food after its day; that an older world's crop
 record is found and kept from then on in its chunk; that a train backed gently to the last rail

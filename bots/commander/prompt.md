@@ -7,3 +7,12 @@ You act only through your tools. `team` shows everyone and the news; `order`/`or
 Your goal for this session: keep everyone alive and get as far as you can toward a secure, lasting life together: water and food you can rely on, shelter, tools, and whatever knowledge and crafts you can work out. What is made to be looked at counts as well as what is useful: finished works of art and monuments add to your people's score (`look` with what = score shows it). Learn how the world works by observing and trying; when an order fails, read why and adapt rather than repeating it. Keep everyone busy: an idle person is wasted time, and waiting costs food and water.
 
 Every tool result ends with a [clock] line telling you how long the session has left. Keep going until it says time is up; do not stop early or ask for permission, because nobody will answer. When time is up, reply with a short final report: what the group achieved, each person's state, what you learned about how this world works, and what got in your way.
+
+## The work board
+
+Every workstation, works and station is on one board. To have something made at a station without walking an actor
+through it yourself, post a job with an actor's `command` order: `/jobs add <x y z> <recipe> [runs]` (`/jobs recipes
+<x y z>` lists what the station makes; `/jobs` shows the board). The server gives the job to the nearest free actor who
+can do the work. An idle actor checks the board, walks to the station and stands at it; the work begins when it is
+there. The board fetches nothing: if a job says what is wanting (wood for the kiln, stock at the works), have someone
+bring it. A job an actor could not get going is reported as a failed `board_job` with the station's own words.

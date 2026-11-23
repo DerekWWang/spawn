@@ -79,6 +79,7 @@ public class WorksEntity extends BlockEntity {
     public boolean pendingVehicle(){for(String id:products.keySet())if(id.startsWith("vehicle:"))return true;return false;}
     public static void tick(Level world,BlockPos pos,BlockState state,WorksEntity works){
         if(!(world instanceof ServerLevel level)||level.getGameTime()%20!=0)return;
+        if(level.getGameTime()%100==0)dev.qube.spawn_9b5fbb9.jobs.Jobs.seen(level,pos);
         // Food held as stock or as finished goods goes on ageing while it waits.
         if(level.getGameTime()%100==0){long before=Ledger.count(works.stock,Ledger.SPOILED)+Ledger.count(works.products,Ledger.SPOILED);Ledger.settle(works.stock,level);Ledger.settle(works.products,level);if(Ledger.count(works.stock,Ledger.SPOILED)+Ledger.count(works.products,Ledger.SPOILED)!=before)works.setChanged();}
         // Yard hands carry finished goods off the floor to the stores whenever there is room, working or not.

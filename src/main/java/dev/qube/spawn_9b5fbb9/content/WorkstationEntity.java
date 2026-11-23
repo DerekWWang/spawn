@@ -39,7 +39,7 @@ public class WorkstationEntity extends BlockEntity {
         // A historical passive reservation remains passive and earns no retroactive practice.
         configured=true;legacy=true;jobManual=false;jobHeated=true;jobStation=Production.stationId(this);jobSkill="";jobPractice=0;jobMinimumSkill=0;jobMinimumManipulation=.05;qualityScore=-1;
     }
-    public static void tick(Level world,BlockPos pos,BlockState state,WorkstationEntity be){if(world instanceof ServerLevel level&&level.getGameTime()%20==0)be.advance(level,SurvivalApi.calendar(level));}
+    public static void tick(Level world,BlockPos pos,BlockState state,WorkstationEntity be){if(world instanceof ServerLevel level&&level.getGameTime()%20==0){if(level.getGameTime()%100==0)dev.qube.spawn_9b5fbb9.jobs.Jobs.seen(level,pos);be.advance(level,SurvivalApi.calendar(level));}}
     public void advance(ServerLevel level,long now){
         long dt=last==0?20:Math.max(0,now-last);last=now;
         if(input.isEmpty()||required<=0||!output.isEmpty())return;

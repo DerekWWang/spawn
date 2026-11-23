@@ -655,6 +655,25 @@ function createCrew ({ actors, alert, record, book, waiters, memory }) {
     },
     async act ({ action, target }) { const reply = await B.command(this, `/survival act ${action}${target ? ' ' + target : ''}`); return { ok: !/must|cannot|Need|require|fail|Already/i.test(B.firstLine(reply)), server: reply } },
     async command ({ line }) { const reply = await B.command(this, line); return { ok: true, server: reply } },
+    /** A job from the work board (/jobs): go to the station and stand at it. The server begins the work for whoever
+     * stands there and counts what the station turns out; this body only has to be there, and to say what is wanting. */
+    async board_job () {
+      const board = async () => { try { return await B.commandJson(this, '/jobs json', v => 'jobs' in v) } catch { return null } }
+      let seen = await board(); if (!seen || !seen.mine) return { ok: true, note: 'on no job from the board' }
+      const job = seen.mine; const end = Date.now() + 20 * 60 * 1000; let note = ''
+      while (Date.now() < end && !this.order.abort) {
+        const p = this.bot.entity.position
+        if (Math.hypot(p.x - (job.x + 0.5), p.z - (job.z + 0.5)) > 3.5) { const w = await B.walk(this, job.x + 0.5, job.z + 0.5, 2.5); if (!w.ok) return { ok: false, why: 'cannot reach the ' + job.station + ': ' + w.why, job: job.id } }
+        await sleep(3000)
+        seen = await board(); const mine = seen && seen.mine
+        if (!mine || mine.id !== job.id) return { ok: true, job: job.id, note: 'the job is finished or was taken off the board' }
+        note = mine.note || ''
+        this.order.progress = `job ${mine.id}: ${mine.recipe} ${mine.done}/${mine.wanted} at the ${mine.station}` + (note ? ' (' + note + ')' : '')
+        // What the station says is wanting is for the commander to supply: this body does not guess at it.
+        if (note && Date.now() - this.order.started > 60000 && mine.done === 0 && !/on the way/.test(note)) { this.boardGaveUp = mine.id; return { ok: false, why: `job ${mine.id} (${mine.recipe} at the ${mine.station}) cannot go on: ${note}`, job: mine.id } }
+      }
+      return { ok: true, job: job.id, note: note || 'still at work' }
+    },
     async say ({ text }) { if (!text || String(text).startsWith('/')) return { ok: false, why: 'say takes plain words' }; this.bot.chat(String(text).slice(0, 250)); return { ok: true } },
     async follow ({ name, seconds = 30 }) {
       const end = Date.now() + Math.min(+seconds, 120) * 1000
@@ -1011,6 +1030,13 @@ function createCrew ({ actors, alert, record, book, waiters, memory }) {
       if (!actor.order && !actor.pendingCare) {
         if (actor.queue.length) { startOrder(actor, actor.queue.shift()); continue }
         if (Date.now() - actor.idleSince < 1500) continue
+        // The work board comes before a standing job: someone posted that work and it was given to this body.
+        if (Date.now() - (actor.boardAt || 0) > 10000) {
+          actor.boardAt = Date.now()
+          let mine = null
+          try { const seen = await B.commandJson(actor, '/jobs json', v => 'jobs' in v); mine = seen && seen.mine } catch {}
+          if (mine && mine.id !== actor.boardGaveUp) { actor.boardLast = mine.id; startOrder(actor, { task: 'board_job', args: {}, by: 'board' }); continue }
+        }
         if (actor.policy.idle) { startOrder(actor, { ...actor.policy.idle, args: { ...(actor.policy.idle.args || {}) }, by: 'standing' }); continue }
         const h = actor.policy.home
         if (h && Math.hypot(bot.entity.position.x - h[0], bot.entity.position.z - h[1]) > actor.policy.roam) startOrder(actor, { task: 'go_home', args: {}, by: 'self', rank: 1 })

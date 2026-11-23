@@ -123,6 +123,8 @@ public class StationBlockEntity extends BlockEntity implements WorldlyContainer,
     private boolean wheelRaised;
     private long loadTick = -1;
     private double loadKw;
+    /** Runs this station has finished since it was set down: what the work board counts a job by. */
+    private long completedRuns;
     private boolean waterSupply;
     private List<String> lastMissing = List.of();
     private String note = "";
@@ -262,6 +264,9 @@ public class StationBlockEntity extends BlockEntity implements WorldlyContainer,
         TechTree.StationDef def = def();
         if (def == null) {
             return;
+        }
+        if (level.getGameTime() % 100 == Math.floorMod(pos.hashCode(), 100)) {
+            dev.qube.spawn_9b5fbb9.jobs.Jobs.seen(level, pos);
         }
         if (--validateIn <= 0) {
             revalidate(level, pos, state, def);
@@ -750,6 +755,7 @@ public class StationBlockEntity extends BlockEntity implements WorldlyContainer,
             }
         }
         Requirements.wearStationTools(this, f);
+        completedRuns += c.batches();
         running = false;
         paused = false;
         progress = 0;
@@ -810,6 +816,81 @@ public class StationBlockEntity extends BlockEntity implements WorldlyContainer,
     }
 
     /** Selects a function without a player (game tests). The operator must be set separately. */
+    public long completedRuns() {
+        return completedRuns;
+    }
+
+    /** What the last look found wanting, in the station's own words. */
+    public List<String> missing() {
+        if (!isFormed()) {
+            return List.of("Structure incomplete: " + formation.problem());
+        }
+        return lastMissing;
+    }
+
+    /**
+     * Sets the station to a job from the work board, for whoever has come to do it. Says why not, or null.
+     */
+    public @Nullable String takeJob(net.minecraft.world.entity.LivingEntity actor, String functionId, String society) {
+        FunctionDef f = TechTree.get().functionsById.get(functionId);
+        if (f == null || f.mode() != TechTree.Mode.STATION || !stationId.equals(f.host())) {
+            return "That is not performed at this station";
+        }
+        if (level == null || !KnowledgeData.get(level.getServer()).knows(society, f.id())) {
+            return "The society does not know how to perform " + f.name() + " yet";
+        }
+        if (running && !f.id().equals(selected)) {
+            return "The station is in the middle of other work";
+        }
+        if (!f.id().equals(selected)) {
+            selected = f.id();
+            stop();
+        }
+        operator = society;
+        lastMissing = List.of();
+        setChanged();
+        return null;
+    }
+
+    /** Moves what the selected work consumes from a worker's pack into the input slots, as far as there is room. */
+    public void loadFrom(ServerPlayer player) {
+        FunctionDef f = selectedDef();
+        if (f == null) {
+            return;
+        }
+        var pack = player.getInventory();
+        for (TechTree.Ref in : f.inputs()) {
+            if (in.kind() != TechTree.RefKind.ITEM && in.kind() != TechTree.RefKind.TAG) {
+                continue;
+            }
+            var match = Requirements.matcher(in);
+            int have = Requirements.count(inputSlots(), match);
+            int want = in.count() * Math.max(1, isFormed() ? formation.batch() : 1);
+            for (int i = 0; i < pack.getContainerSize() && have < want; i++) {
+                ItemStack s = pack.getItem(i);
+                if (!match.test(s)) {
+                    continue;
+                }
+                for (int slot = INPUT_START; slot < INPUT_START + INPUTS && have < want && !s.isEmpty(); slot++) {
+                    ItemStack there = items.get(slot);
+                    int room = there.isEmpty() ? s.getMaxStackSize() : ItemStack.isSameItemSameComponents(there, s) ? there.getMaxStackSize() - there.getCount() : 0;
+                    int move = Math.min(Math.min(room, s.getCount()), want - have);
+                    if (move <= 0) {
+                        continue;
+                    }
+                    if (there.isEmpty()) {
+                        items.set(slot, s.split(move));
+                    } else {
+                        there.grow(move);
+                        s.shrink(move);
+                    }
+                    have += move;
+                    setChanged();
+                }
+            }
+        }
+    }
+
     public void debugSelect(String functionId) {
         FunctionDef f = TechTree.get().functionsById.get(functionId);
         if (f != null && f.mode() == TechTree.Mode.STATION && stationId.equals(f.host())) {
@@ -830,7 +911,8 @@ public class StationBlockEntity extends BlockEntity implements WorldlyContainer,
         } else {
             TechTree.Tier t = def.tiers().get(Math.max(0, formation.tier()));
             String size = "single".equals(def.shape()) || "area".equals(def.shape()) || "shaft".equals(def.shape()) || "barrier".equals(def.shape())
-                    || "room".equals(def.shape()) || "yard".equals(def.shape()) ? ""
+                    || "room".equals(def.shape()) || "yard".equals(def.shape()) || "furnace".equals(def.shape()) || "plant".equals(def.shape())
+                    || "wheel".equals(def.shape()) ? ""
                     : " (" + t.w() + "x" + t.h() + "x" + t.d() + ")";
             lines.add("§aComplete" + size + (formation.batch() > 1 ? ", runs " + formation.batch() + " batches at once" : ""));
             if (isWheel()) {
@@ -943,6 +1025,7 @@ public class StationBlockEntity extends BlockEntity implements WorldlyContainer,
         wheelSize = Math.max(0, input.getIntOr("wheel_size", 0));
         wheelBreadth = Math.max(1, input.getIntOr("wheel_breadth", 1));
         wheelRaised = input.getBooleanOr("wheel_raised", false);
+        completedRuns = input.getLongOr("completed_runs", 0L);
         if (running && maxProgress <= 0) {
             running = false;
             progress = 0;
@@ -966,6 +1049,7 @@ public class StationBlockEntity extends BlockEntity implements WorldlyContainer,
         output.putInt("wheel_size", wheelSize);
         output.putInt("wheel_breadth", wheelBreadth);
         output.putBoolean("wheel_raised", wheelRaised);
+        output.putLong("completed_runs", completedRuns);
     }
 
     // ------------------------------------------------------------------ container

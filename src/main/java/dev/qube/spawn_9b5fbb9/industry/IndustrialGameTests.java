@@ -53,6 +53,10 @@ public final class IndustrialGameTests {
         TESTS.register("facility_dam_is_built",()->FacilityGameTests::damIsBuilt);
         TESTS.register("facility_wide_shaft",()->FacilityGameTests::wideShaft);
         TESTS.register("facility_rotor_sheds_water",()->FacilityGameTests::rotorShedsWater);
+        TESTS.register("jobs_workstation_job",()->JobsGameTests::workstationJob);
+        TESTS.register("jobs_go_to_able_hands",()->JobsGameTests::ableHandsOnly);
+        TESTS.register("jobs_station_job",()->JobsGameTests::stationJob);
+        TESTS.register("furnace_and_plant_are_free_form",()->JobsGameTests::furnaceAndPlantAreFreeForm);
         TESTS.register("transport_cargo_conserved",()->TransportGameTests::cargoConserved);
         TESTS.register("transport_team_required",()->TransportGameTests::teamRequired);
         TESTS.register("transport_dead_animal_leaves_team",()->TransportGameTests::deadAnimalLeavesTeam);

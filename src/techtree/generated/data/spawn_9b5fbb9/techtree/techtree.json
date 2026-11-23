@@ -7652,7 +7652,7 @@
       "survival": true
     },
     {
-      "shape": "box",
+      "shape": "furnace",
       "tiers": [
         {
           "w": 3,
@@ -7678,7 +7678,7 @@
       "provider": null,
       "room": false,
       "ceiling": null,
-      "note": "Hollow firing chamber of brick, clay or terracotta, open to the sky for its draught.",
+      "note": "A hollow firing chamber of brick, clay or terracotta, open to the sky for its draught.",
       "id": "kiln",
       "name": "Kiln",
       "kind": "station",
@@ -7690,7 +7690,7 @@
       "survival": true
     },
     {
-      "shape": "box",
+      "shape": "furnace",
       "tiers": [
         {
           "w": 3,
@@ -7722,7 +7722,7 @@
       "provider": null,
       "room": false,
       "ceiling": null,
-      "note": "A solid masonry hearth bed with a raised rim; the open fire bed in the middle grows with the forge.",
+      "note": "A masonry hearth with a raised rim round the open fire bed; a larger bed works more at once.",
       "id": "forge",
       "name": "Forge",
       "kind": "station",
@@ -7734,7 +7734,7 @@
       "survival": true
     },
     {
-      "shape": "box",
+      "shape": "furnace",
       "tiers": [
         {
           "w": 3,
@@ -7754,7 +7754,7 @@
       "provider": null,
       "room": false,
       "ceiling": null,
-      "note": "A clay or stone shaft furnace, hollow and open at the top.",
+      "note": "A clay or stone shaft, hollow and open at the top.",
       "id": "bloomery",
       "name": "Bloomery",
       "kind": "station",
@@ -7766,7 +7766,7 @@
       "survival": true
     },
     {
-      "shape": "box",
+      "shape": "furnace",
       "tiers": [
         {
           "w": 3,
@@ -7816,7 +7816,7 @@
       ]
     },
     {
-      "shape": "box",
+      "shape": "plant",
       "tiers": [
         {
           "w": 3,
@@ -7852,7 +7852,7 @@
       ]
     },
     {
-      "shape": "box",
+      "shape": "furnace",
       "tiers": [
         {
           "w": 5,
@@ -7878,7 +7878,7 @@
       "provider": null,
       "room": false,
       "ceiling": null,
-      "note": "A closed brick chamber with a flue; the chimney above must reach open sky.",
+      "note": "A closed brick chamber with a flue above its crown.",
       "id": "glass_furnace",
       "name": "Glass furnace",
       "kind": "station",
@@ -7897,7 +7897,7 @@
       ]
     },
     {
-      "shape": "box",
+      "shape": "furnace",
       "tiers": [
         {
           "w": 5,
@@ -7938,7 +7938,7 @@
       ]
     },
     {
-      "shape": "box",
+      "shape": "furnace",
       "tiers": [
         {
           "w": 3,
@@ -7964,7 +7964,7 @@
       "provider": null,
       "room": false,
       "ceiling": null,
-      "note": "A closed beehive oven of brick.",
+      "note": "A closed oven of brick.",
       "id": "coke_oven",
       "name": "Coke oven",
       "kind": "station",
@@ -8125,7 +8125,7 @@
       "hosts": []
     },
     {
-      "shape": "box",
+      "shape": "furnace",
       "tiers": [
         {
           "w": 5,
@@ -8529,7 +8529,7 @@
       "survival": true
     },
     {
-      "shape": "box",
+      "shape": "furnace",
       "tiers": [
         {
           "w": 3,
@@ -8598,7 +8598,7 @@
       ]
     },
     {
-      "shape": "box",
+      "shape": "plant",
       "tiers": [
         {
           "w": 9,
@@ -8711,7 +8711,7 @@
       "hosts": []
     },
     {
-      "shape": "box",
+      "shape": "plant",
       "tiers": [
         {
           "w": 5,
@@ -8737,7 +8737,7 @@
       "provider": null,
       "room": false,
       "ceiling": null,
-      "note": "A tall fractionating column.",
+      "note": "A fractionating column: it separates by its height.",
       "id": "oil_refinery",
       "name": "Oil refinery",
       "kind": "station",
@@ -8785,7 +8785,7 @@
       ]
     },
     {
-      "shape": "box",
+      "shape": "plant",
       "tiers": [
         {
           "w": 5,
@@ -8883,7 +8883,7 @@
       "hosts": []
     },
     {
-      "shape": "box",
+      "shape": "furnace",
       "tiers": [
         {
           "w": 5,
@@ -8931,7 +8931,7 @@
       ]
     },
     {
-      "shape": "box",
+      "shape": "plant",
       "tiers": [
         {
           "w": 11,
@@ -8963,7 +8963,7 @@
       "survival": true
     },
     {
-      "shape": "box",
+      "shape": "plant",
       "tiers": [
         {
           "w": 7,
