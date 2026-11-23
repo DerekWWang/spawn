@@ -11,9 +11,28 @@ The kiln, bloomery, forge, loom and the survival works are not built this way. T
 
 ## Building a station
 
-- **Box stations** extend behind the controller, which sits in the middle of the bottom row of the front face. Their walls must be the right material: masonry, refractory brick, steel casing, stainless steel, lead lining, cleanroom panels and so on. Furnaces must be hollow, many have an open top, and anything that burns needs a chimney to the sky.
+- **Furnaces are hollows you line.** There is no plan. Set the firebox in the wall of the hollow, at its foot. Line the hollow all round, course by course, on a hearth of the same lining. It may be any section and may widen or narrow as it rises. The firebox names the first wrong block.
+- **Process plant is plant you arrange.** A still, chemical plant, oil refinery, air separation plant and fermentation plant are vessels, columns and pipework joined to the control in any shape. They are judged by how much plant there is and how high it rises.
+- **Box stations** (machine tools and instruments) extend behind the controller, which sits in the middle of the bottom row of the front face. Their walls must be the right material: masonry, refractory brick, steel casing, stainless steel, lead lining, cleanroom panels and so on. Furnaces must be hollow, many have an open top, and anything that burns needs a chimney to the sky.
 - **Bigger builds do more.** Furnaces and chemical plants come in several sizes, and the larger ones run more batches at a time. A 3×3×3 smelting furnace works one charge, a 5×4×5 one two.
 - **Site rules.** An atmospheric engine needs water for its boiler. A dam has no plan at all: build any wall you like, set the dam sluice gate against the still water it holds, and it counts if the wall holds back at least 4 m of water above open ground on its far side, is of stone, brick, concrete or driven timber, would stand (a gravity wall about half as thick as the depth it holds), and has 40 square metres of reservoir behind it. A pond with a lined bank is not a dam.
+
+| Furnace | Lining | Top | Hollow |
+| --- | --- | --- | --- |
+| Smelting furnace | Stone, brick, clay or terracotta | Open to the sky | 2 m³ in 2 courses; 27 m³ in 3 runs two charges |
+| Glass furnace | Brick | Closed, with open sky above the crown | 9 m³ in 1 course; 50 m³ in 2 runs three |
+| Blast furnace | Brick or dressed stone | Open to the sky | 72 m³ in 8 courses runs two charges; 275 m³ in 11 runs four |
+| Coke oven | Brick | Closed, with open sky above the crown | 1 m³ in 1 course; 9 m³ in 1 runs two |
+| Bessemer converter | Brick or iron and steel | Open to the sky | 3 m³ in 3 courses |
+| Electric arc furnace | Brick, steel casing or reinforced concrete | Open to the sky | 36 m³ in 4 courses; 125 m³ in 5 runs three |
+
+| Plant | Made of | Needs |
+| --- | --- | --- |
+| Still | Copper blocks or brick | 12 blocks standing 2 m |
+| Chemical plant | Steel casing, reinforced concrete or brick | 354 blocks standing 8 m; 722 standing 10 m runs two batches |
+| Oil refinery | The same | 274 blocks standing 16 m; 578 standing 22 m runs two |
+| Air separation plant | The same | 210 blocks standing 12 m |
+| Fermentation plant | Stainless steel, steel casing or concrete | 242 blocks standing 8 m |
 
 ## Buildings: any room that serves
 
@@ -145,3 +164,26 @@ The tree places 22 kinds of deposit of its own, beside the survival geology's mi
 - **Access.** Shaft-mine ores (sphalerite, cinnabar, graphite, pyrolusite, arsenopyrite) yield only rubble unless mined below a complete shaft mine within 48 blocks. Chromite, nickel and rare earths need a deep mine. Crude oil and natural gas come only from a drilling rig.
 
 Both rules can be changed in `config/spawn_9b5fbb9-local.toml`. Vanilla iron and coal ores are left to the survival rules unless `gateVanillaOres` is turned on.
+
+## The work board
+
+Every place where things are made is on one board as soon as it stands: the survival workstations (kiln, bloomery, forge, anvil, loom), the works, and every tech-tree station.
+
+| To | Do this |
+| --- | --- |
+| See the board | `/jobs`. It lists the stations within 160 blocks, what each is doing, and your society's jobs, with buttons |
+| See what a station makes | `/jobs recipes <x y z>` |
+| Post a job | `/jobs add <x y z> <recipe> [runs]` |
+| Cancel one | `/jobs cancel <id>` |
+| See what you are on | `/jobs mine` |
+| Put someone who is not a player at the board's disposal | `/jobs enlist <entity>` (operators). They work for your society |
+
+What happens to a job:
+
+1. **It waits for a hand.** The board gives it to the nearest person of your society, within 160 blocks, who is free and able. Free means on no other job and not standing at another works. Able means having the skill the workstation or works asks; at a tech-tree station, it means your society knows the craft.
+2. **The hand is told where to go.**
+3. **Standing at the station begins the work.** Within six blocks, the workstation run is started from what they hold, or the works is set to the recipe and they take their place at it, or the station is set to the craft and loaded from their pack.
+4. **A gang job draws labourers.** If the works is short of hands, the board sends further free people until it has its number.
+5. **The job is done** when the station has turned out its runs. The hand is then free for the next.
+
+The board waives none of a station's rules. If the kiln has no wood, the works no stock or the furnace no fuel, the job says so in the station's own words and waits. One job runs at a station at a time, in the order posted. A hand who has not come in five minutes is released and the job goes to another. A station taken down takes its jobs with it.
